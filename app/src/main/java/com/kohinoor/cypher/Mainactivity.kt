@@ -3,8 +3,15 @@ package com.kohinoor.cypher
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -21,6 +28,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val HOME_HOST = "kohinoorprime.github.io"
         private const val HOME_URL = "https://kohinoorprime.github.io/K-CYPHER-/"
+        private const val SPLASH_DURATION_MS = 3000L
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -88,11 +96,42 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        setContentView(webView)
+        // Show the KOHINOOR emblem while the dashboard starts loading.
+        val root = FrameLayout(this)
+        root.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        val splash = ImageView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            setImageResource(R.drawable.kohinoor_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(36, 36, 36, 36)
+            contentDescription = "KOHINOOR CYPHER"
+        }
+        root.addView(
+            splash,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.CENTER
+            )
+        )
+        setContentView(root)
 
         // Always open the current hosted dashboard on launch.
         // Restoring an old WebView history can bring back a previous UI version.
         webView.loadUrl(HOME_URL)
+
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (!isFinishing && !isDestroyed && splash.parent === root) {
+                root.removeView(splash)
+            }
+        }, SPLASH_DURATION_MS)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
