@@ -42,7 +42,8 @@ class MainActivity : ComponentActivity() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 javaScriptCanOpenWindowsAutomatically = false
                 setSupportMultipleWindows(false)
-                cacheMode = WebSettings.LOAD_DEFAULT
+                // Always fetch the live dashboard styles/scripts instead of retaining stale WebView cache.
+                cacheMode = WebSettings.LOAD_NO_CACHE
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     safeBrowsingEnabled = true
