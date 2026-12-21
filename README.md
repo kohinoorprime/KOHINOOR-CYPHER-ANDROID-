@@ -15,6 +15,10 @@ This repository builds an Android WebView wrapper for the K-CYPHER website.
 4. Download the `KOHINOOR-CYPHER-APK` artifact and extract the ZIP.
 5. The output is a **debug APK for testing**, not a signed Play Store release.
 
+## App branding
+
+The Android launcher icon uses the new silver-and-electric-blue KOHINOOR CYPHER emblem in `app/src/main/res/drawable-nodpi/kohinoor_launcher.webp`.
+
 ## Important behaviour
 
 Website updates appear in the app after the website is published; an APK rebuild is not normally needed for website-only changes. The app keeps JavaScript and DOM storage enabled because the dashboard uses them, but disables local-file access, mixed HTTP content, and untrusted navigation. External HTTPS pages open in the device browser.
