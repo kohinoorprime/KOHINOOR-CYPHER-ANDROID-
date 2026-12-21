@@ -1,17 +1,27 @@
-# KOHINOOR CYPHER Android wrapper
+# KOHINOOR CYPHER Android
 
-This Android project opens the existing live website inside an Android WebView.
+This repository builds an Android WebView wrapper for the K-CYPHER website.
 
-- App label: KOHINOOR CYPHER
-- Package: `com.kohinoor.cypher`
-- Start URL: `https://kohinoorprime.github.io/K-CYPHER-/`
-- Launcher icon: based on the logo embedded in the supplied HTML.
+- **Application ID:** `com.kohinoor.cypher`
+- **Start URL:** `https://kohinoorprime.github.io/K-CYPHER-/`
+- **Architecture:** Android shell + remotely hosted website
+- **Network:** Internet required; dashboard data is fetched by the website.
 
-## Build an APK using GitHub Actions (phone-friendly)
-1. Create a new GitHub repository and upload the contents of this folder (not the outer folder itself) to its `main` branch.
-2. Open the repository's **Actions** tab and enable workflows if prompted.
-3. Open the workflow **Build KOHINOOR CYPHER APK** and tap **Run workflow** (or wait for the first push build).
-4. When the run completes successfully, open that run and download the `KOHINOOR-CYPHER-APK` artifact.
-5. Extract the downloaded artifact ZIP and install `app-debug.apk` on your Android phone. Android may ask you to allow installs from that browser/file manager.
+## Build an APK
 
-The app requires internet access and loads the live website URL above. Changes published to that website will appear in the app without rebuilding it.
+1. Open the repository's **Actions** tab.
+2. Select **Build KOHINOOR CYPHER APK** and choose **Run workflow**, or push a change to `main`.
+3. Open the completed workflow run.
+4. Download the `KOHINOOR-CYPHER-APK` artifact and extract the ZIP.
+5. The output is a **debug APK for testing**, not a signed Play Store release.
+
+## Important behaviour
+
+Website updates appear in the app after the website is published; an APK rebuild is not normally needed for website-only changes. The app keeps JavaScript and DOM storage enabled because the dashboard uses them, but disables local-file access, mixed HTTP content, and untrusted navigation. External HTTPS pages open in the device browser.
+
+## Security and limitations
+
+- Do not enter exchange passwords, API keys, recovery phrases, or payment details in this app.
+- The app is an educational market dashboard. Its signals are estimates and do not guarantee results.
+- The current workflow creates a debug artifact. A separately managed signing key and a reviewed release workflow are required before distributing a production APK.
+- Market data and news depend on third-party services and an internet connection.
