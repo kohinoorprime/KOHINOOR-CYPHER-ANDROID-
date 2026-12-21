@@ -34,11 +34,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Restore verified KOHINOOR logo image
+      - name: Verify KOHINOOR logo image
         run: |
-          base64 --decode assets/kohinoor_launcher.webp.b64 > app/src/main/res/drawable-nodpi/kohinoor_launcher.webp
-          file app/src/main/res/drawable-nodpi/kohinoor_launcher.webp
           test -s app/src/main/res/drawable-nodpi/kohinoor_launcher.webp
+          file app/src/main/res/drawable-nodpi/kohinoor_launcher.webp
+          python3 -c "from pathlib import Path; p=Path('app/src/main/res/drawable-nodpi/kohinoor_launcher.webp').read_bytes(); assert p[:4] == b'RIFF' and p[8:12] == b'WEBP', 'Launcher logo is not a valid WebP image'; print('Verified KOHINOOR CYPHER logo:', len(p), 'bytes')"
 
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace assembleDebug
