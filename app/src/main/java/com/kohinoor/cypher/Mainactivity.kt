@@ -90,12 +90,9 @@ class MainActivity : ComponentActivity() {
 
         setContentView(webView)
 
-        if (savedInstanceState == null) {
-            webView.loadUrl(HOME_URL)
-        } else {
-            val restored = webView.restoreState(savedInstanceState)
-            if (restored == null) webView.loadUrl(HOME_URL)
-        }
+        // Always open the current hosted dashboard on launch.
+        // Restoring an old WebView history can bring back a previous UI version.
+        webView.loadUrl(HOME_URL)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
