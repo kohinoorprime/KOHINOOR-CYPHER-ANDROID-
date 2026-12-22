@@ -24,6 +24,7 @@ import androidx.activity.OnBackPressedCallback
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var appUpdater: AppUpdater
 
     companion object {
         private const val HOME_HOST = "kohinoorprime.github.io"
@@ -133,6 +134,9 @@ class MainActivity : ComponentActivity() {
             }
         }, SPLASH_DURATION_MS)
 
+        appUpdater = AppUpdater(this)
+        appUpdater.start()
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (::webView.isInitialized && webView.canGoBack()) {
@@ -144,12 +148,18 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::appUpdater.isInitialized) appUpdater.onResume()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         if (::webView.isInitialized) webView.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
+        if (::appUpdater.isInitialized) appUpdater.destroy()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")
