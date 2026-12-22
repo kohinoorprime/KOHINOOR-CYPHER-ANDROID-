@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import android.util.Log
-import androidx.appcompat.app.AlertDialog
+import android.app.AlertDialog
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -158,7 +158,7 @@ class AppUpdater(private val activity: Activity) {
             if (!cursor.moveToFirst()) return
             val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             if (status != DownloadManager.STATUS_SUCCESSFUL) {
-                prefs.edit().remove(KEY_DOWNLOAD_ID).apply()
+                prefs.edit().remove(KEY_DOWNLOAD_ID).remove("last_queued_version").remove("expected_sha256").apply()
                 return
             }
         }
@@ -193,7 +193,7 @@ class AppUpdater(private val activity: Activity) {
                 } ?: return@Thread
 
                 if (!actual.equals(expected, ignoreCase = true)) {
-                    prefs.edit().remove(KEY_DOWNLOAD_ID).remove("expected_sha256").apply()
+                    prefs.edit().remove(KEY_DOWNLOAD_ID).remove("last_queued_version").remove("expected_sha256").apply()
                     Log.e(TAG, "Downloaded APK checksum did not match release metadata")
                     return@Thread
                 }
