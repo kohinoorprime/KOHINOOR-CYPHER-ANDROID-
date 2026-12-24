@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var appUpdater: AppUpdater
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
+    // Delegate WebView uploads to Android's system document picker.
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
