@@ -2,7 +2,6 @@ package com.kohinoor.cypher
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.WebChromeClient
@@ -41,10 +40,6 @@ class MainActivity : ComponentActivity() {
             }
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
-                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                    super.onPageStarted(view, url, favicon)
-                }
-
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: WebResourceRequest
@@ -96,7 +91,6 @@ class MainActivity : ComponentActivity() {
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.webChromeClient = null
-            webView.webViewClient = WebViewClient()
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             webView.destroy()
         }
