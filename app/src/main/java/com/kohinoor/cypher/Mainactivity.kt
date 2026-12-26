@@ -24,6 +24,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.ValueCallback
+import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,6 +66,7 @@ class MainActivity : ComponentActivity() {
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             getSharedPreferences("kcypher_push", MODE_PRIVATE)
                 .edit().putString("fcm_token", token).apply()
+            deliverFcmTokenToWebView()
         }
 
         webView = WebView(this).apply {
@@ -112,6 +114,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    if (url.startsWith(HOME_URL)) deliverFcmTokenToWebView()
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: WebResourceRequest
@@ -218,9 +225,38 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun deliverFcmTokenToWebView() {
+        if (!::webView.isInitialized) return
+        val token = getSharedPreferences("kcypher_push", MODE_PRIVATE)
+            .getString("fcm_token", null) ?: return
+        val quotedToken = JSONObject.quote(token)
+        val script = """
+            (function () {
+              var token = $quotedToken;
+              var attempts = 0;
+              var timer = setInterval(function () {
+                if (window.KCypherPush && typeof window.KCypherPush.syncNativeToken === "function") {
+                  clearInterval(timer);
+                  window.KCypherPush.syncNativeToken(token).catch(function (error) {
+                    console.warn("K-CYPHER Android push token sync failed:", error);
+                  });
+                } else if (++attempts >= 40) {
+                  clearInterval(timer);
+                }
+              }, 250);
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
+    }
+
     override fun onResume() {
         super.onResume()
         if (::appUpdater.isInitialized) appUpdater.onResume()
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            getSharedPreferences("kcypher_push", MODE_PRIVATE)
+                .edit().putString("fcm_token", token).apply()
+            deliverFcmTokenToWebView()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
