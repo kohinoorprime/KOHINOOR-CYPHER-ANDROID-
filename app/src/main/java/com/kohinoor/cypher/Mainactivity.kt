@@ -1,5 +1,9 @@
 package com.kohinoor.cypher
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.PackageManager
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -23,12 +27,18 @@ import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var appUpdater: AppUpdater
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Permission result is handled by Android; users can change it in Settings. */ }
 
     // Delegate WebView uploads to Android's system document picker.
     private val fileChooserLauncher = registerForActivityResult(
@@ -50,6 +60,12 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createNotificationChannel()
+        requestNotificationPermissionIfNeeded()
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            getSharedPreferences("kcypher_push", MODE_PRIVATE)
+                .edit().putString("fcm_token", token).apply()
+        }
 
         webView = WebView(this).apply {
             settings.apply {
@@ -181,6 +197,25 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                KCypherMessagingService.CHANNEL_ID,
+                "K-CYPHER Alerts",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Trading and community notifications" }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onResume() {
