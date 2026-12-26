@@ -1,7 +1,7 @@
-
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'com.google.gms.google-services'
 }
 
 def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
@@ -50,4 +50,8 @@ android {
 
 dependencies {
     implementation 'androidx.activity:activity-ktx:1.10.1'
+
+    // Firebase Cloud Messaging only; Supabase remains the primary backend.
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }
