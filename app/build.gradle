@@ -51,7 +51,6 @@ android {
 dependencies {
     implementation 'androidx.activity:activity-ktx:1.10.1'
 
-    // Firebase Cloud Messaging only; Supabase remains the primary backend.
-    implementation platform('com.google.firebase:firebase-bom:35.3.0')
-    implementation 'com.google.firebase:firebase-messaging'
+    // FCM only; keep the existing Android 6.0 (API 23) minimum supported.
+    implementation 'com.google.firebase:firebase-messaging:25.0.1'
 }
