@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
-import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -13,8 +12,9 @@ class KCypherMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        // Token registration with Supabase will be handled through the authenticated
-        // device-token workflow. Never log or expose this token in client logs.
+        getSharedPreferences("kcypher_push", Context.MODE_PRIVATE)
+            .edit().putString("fcm_token", token).apply()
+        // Next step: sync this token to the authenticated Supabase user.
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -58,10 +58,14 @@ class KCypherMessagingService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .build()
 
-        manager.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
+        try {
+            manager.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
+        } catch (_: SecurityException) {
+            // The user may have denied or disabled notification permission.
+        }
     }
 
     companion object {
-        private const val CHANNEL_ID = "kcypher_alerts"
+        const val CHANNEL_ID = "kcypher_alerts"
     }
 }
