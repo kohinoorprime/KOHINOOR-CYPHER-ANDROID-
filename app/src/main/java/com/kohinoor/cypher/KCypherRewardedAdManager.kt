@@ -16,7 +16,7 @@ import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions
  * This PR intentionally uses Google's official test rewarded unit only.
  */
 class KCypherRewardedAdManager(
-    private val onStatus: (requestId: String, status: String) -> Unit
+    private val statusCallback: (requestId: String, status: String) -> Unit
 ) {
     companion object {
         const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
@@ -59,7 +59,7 @@ class KCypherRewardedAdManager(
         requestId: String
     ) {
         if (!consentAllowsAds || !sdkReady) {
-            onStatus(requestId, "not_ready")
+            emitStatus(requestId, "not_ready")
             return
         }
         if (adUnitId != TEST_REWARDED_AD_UNIT_ID) {
@@ -156,7 +156,7 @@ class KCypherRewardedAdManager(
         sdkReady = false
     }
 
-    private fun onStatus(requestId: String, status: String) {
-        onStatus.invoke(requestId, status)
+    private fun emitStatus(requestId: String, status: String) {
+        statusCallback.invoke(requestId, status)
     }
 }
