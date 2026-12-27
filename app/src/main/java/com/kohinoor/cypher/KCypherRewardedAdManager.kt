@@ -147,6 +147,13 @@ class KCypherRewardedAdManager(
         )
     }
 
+    fun cancel(requestId: String) {
+        if (activeRequestId != requestId || isShowing) return
+        activeRequestId = null
+        isLoading = false
+        rewardedAd = null
+    }
+
     fun destroy() {
         rewardedAd = null
         activeRequestId = null
