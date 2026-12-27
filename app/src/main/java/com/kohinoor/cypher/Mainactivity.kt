@@ -22,6 +22,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.webkit.ValueCallback
 import org.json.JSONObject
@@ -156,6 +157,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Expose only the narrowly scoped UMP privacy-options action to the trusted dashboard.
+        webView.addJavascriptInterface(AndroidPrivacyBridge(), "KCypherPrivacyBridge")
+
         // Show the KOHINOOR emblem while the dashboard starts loading.
         val root = FrameLayout(this)
         root.addView(
@@ -211,6 +215,27 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    private inner class AndroidPrivacyBridge {
+        @JavascriptInterface
+        fun isPrivacyOptionsRequired(): Boolean =
+            ::consentManager.isInitialized && consentManager.isPrivacyOptionsRequired
+
+        @JavascriptInterface
+        fun openPrivacyOptions() {
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !::consentManager.isInitialized) return@runOnUiThread
+                if (consentManager.isPrivacyOptionsRequired) {
+                    consentManager.showPrivacyOptionsForm(this@MainActivity) {
+                        webView.evaluateJavascript(
+                            "window.KCypherPrivacyOptions && window.KCypherPrivacyOptions.refresh();",
+                            null
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun createNotificationChannel() {
