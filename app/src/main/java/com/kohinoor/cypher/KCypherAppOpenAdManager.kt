@@ -46,7 +46,12 @@ class KCypherAppOpenAdManager(context: Context) {
 
     fun onConsentReady(canRequestAds: Boolean) {
         adsConsentGranted = canRequestAds
-        if (!canRequestAds) return
+        if (!canRequestAds) {
+            // Do not keep a previously loaded ad available after consent is withdrawn.
+            appOpenAd = null
+            isLoading = false
+            return
+        }
 
         if (!sdkInitialized) {
             sdkInitialized = true
@@ -57,6 +62,12 @@ class KCypherAppOpenAdManager(context: Context) {
                     if (isForeground && !activity.isFinishing && !activity.isDestroyed) {
                         loadAd(activity)
                     }
+                }
+            }
+        } else if (sdkReady) {
+            currentActivity.get()?.let { activity ->
+                if (isForeground && !activity.isFinishing && !activity.isDestroyed) {
+                    loadAd(activity)
                 }
             }
         }
