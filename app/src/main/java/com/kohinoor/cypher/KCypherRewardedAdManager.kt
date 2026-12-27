@@ -13,7 +13,7 @@ import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions
  * Rewarded-ad presentation only. Entitlements are granted exclusively by the
  * server after Google SSV verification; the SDK callback is informational.
  *
- * This PR intentionally uses Google's official test rewarded unit only.
+ * Debug builds use Google's official test rewarded unit; release builds use the configured production unit.
  */
 class KCypherRewardedAdManager(
     private val statusCallback: (requestId: String, status: String) -> Unit
