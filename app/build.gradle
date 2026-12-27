@@ -20,14 +20,19 @@ def releaseAdUnitIds = [
     banner: providers.gradleProperty('ADMOB_BANNER_AD_UNIT_ID').orElse(providers.environmentVariable('ADMOB_BANNER_AD_UNIT_ID')).getOrElse(testAdUnitIds.banner),
     interstitial: providers.gradleProperty('ADMOB_INTERSTITIAL_AD_UNIT_ID').orElse(providers.environmentVariable('ADMOB_INTERSTITIAL_AD_UNIT_ID')).getOrElse(testAdUnitIds.interstitial),
     rewarded: providers.gradleProperty('ADMOB_REWARDED_AD_UNIT_ID').orElse(providers.environmentVariable('ADMOB_REWARDED_AD_UNIT_ID')).getOrElse(testAdUnitIds.rewarded),
-    rewardedInterstitial: providers.gradleProperty('ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID').orElse(providers.environmentVariable('ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID')).getOrElse(testAdUnitIds.rewardedInterstitial)
+    // Reserved for a future manager; no current Android source requests this ad format.
+    // Keep it empty in production unless the format is explicitly configured.
+    rewardedInterstitial: providers.gradleProperty('ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID').orElse(providers.environmentVariable('ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID')).getOrElse('')
 ]
 
 def isValidAdUnitId = { value -> value ==~ 'ca-app-pub-[0-9]+/[0-9]+' }
-releaseAdUnitIds.each { format, value ->
+releaseAdUnitIds.findAll { format, value -> format != 'rewardedInterstitial' }.each { format, value ->
     if (!isValidAdUnitId(value)) {
         throw new GradleException("Invalid AdMob ${format} ad unit ID format")
     }
+}
+if (releaseAdUnitIds.rewardedInterstitial && !isValidAdUnitId(releaseAdUnitIds.rewardedInterstitial)) {
+    throw new GradleException('Invalid optional AdMob rewardedInterstitial ad unit ID format')
 }
 
 android {
