@@ -12,6 +12,11 @@
         android:theme="@style/KCypherTheme"
         android:usesCleartextTraffic="false">
 
+        <!-- AdMob application identifier; no live ad requests are made in this foundation stage. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-9927158861754898~4399890210" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
