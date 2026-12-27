@@ -2,6 +2,7 @@ package com.kohinoor.cypher
 
 import android.app.Activity
 import android.content.Context
+import java.lang.ref.WeakReference
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
@@ -34,6 +35,8 @@ class KCypherAppOpenAdManager(context: Context) {
     private var isForeground = false
     private var adsConsentGranted = false
     private var sdkInitialized = false
+    private var sdkReady = false
+    private var currentActivity = WeakReference<Activity>(null)
 
     fun onConsentReady(canRequestAds: Boolean) {
         adsConsentGranted = canRequestAds
@@ -42,14 +45,20 @@ class KCypherAppOpenAdManager(context: Context) {
         if (!sdkInitialized) {
             sdkInitialized = true
             MobileAds.initialize(appContext) {
-                // Loading is triggered by the next foreground eligibility check.
+                sdkReady = true
+                currentActivity.get()?.let { activity ->
+                    if (isForeground && !activity.isFinishing && !activity.isDestroyed) {
+                        loadAd(activity)
+                    }
+                }
             }
         }
     }
 
     fun onAppForeground(activity: Activity) {
         isForeground = true
-        if (!adsConsentGranted || isShowing || !isEligible()) return
+        currentActivity = WeakReference(activity)
+        if (!adsConsentGranted || !sdkReady || isShowing || !isEligible()) return
 
         val readyAd = appOpenAd
         if (readyAd != null) {
@@ -61,6 +70,7 @@ class KCypherAppOpenAdManager(context: Context) {
 
     fun onAppBackground() {
         isForeground = false
+        currentActivity.clear()
     }
 
     private fun isEligible(): Boolean {
