@@ -25,13 +25,14 @@ The Banner, Interstitial and Rewarded Interstitial ad-unit IDs must be confirmed
 
 Debug builds always compile with Google's official test ad units. Never use a production ad unit to test or click a production ad.
 
-The signed-release workflow requires these repository **Actions Variables** (not secrets):
+The signed-release workflow requires these four repository **Actions Variables** (not secrets):
 
 - `ADMOB_APP_OPEN_AD_UNIT_ID`
 - `ADMOB_BANNER_AD_UNIT_ID`
 - `ADMOB_INTERSTITIAL_AD_UNIT_ID`
 - `ADMOB_REWARDED_AD_UNIT_ID`
-- `ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID`
+
+`ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID` is an optional reserved variable; no current Android ad manager uses that format.
 
 It also requires these repository **Actions Secrets**:
 
@@ -40,7 +41,7 @@ It also requires these repository **Actions Secrets**:
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
 
-The release workflow validates all five AdMob IDs and all four signing secrets before building. A successful debug APK run does not validate production variables or signing secrets.
+The release workflow requires the four active AdMob IDs and all four signing secrets before building. The Rewarded Interstitial ID remains optional until that format is implemented. A successful debug APK run does not validate production variables or signing secrets.
 
 ## Supabase Functions secrets
 
