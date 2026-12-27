@@ -259,6 +259,13 @@ class MainActivity : ComponentActivity() {
                 !isDestroyed
 
         @JavascriptInterface
+        fun cancelRewardedAd(requestId: String) {
+            runOnUiThread {
+                if (::rewardedAdManager.isInitialized) rewardedAdManager.cancel(requestId)
+            }
+        }
+
+        @JavascriptInterface
         fun showRewardedAd(adUnitId: String, userId: String, customData: String, requestId: String) {
             runOnUiThread {
                 if (isFinishing || isDestroyed || !::rewardedAdManager.isInitialized) {
