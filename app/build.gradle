@@ -55,5 +55,5 @@ dependencies {
     implementation 'com.google.firebase:firebase-messaging:25.0.1'
 
     // Google Mobile Ads SDK. Ad requests remain disabled until consent + reward validation are implemented.
-    implementation 'com.google.android.gms:play-services-ads:25.6.0'
+    implementation 'com.google.android.gms:play-services-ads:25.4.0'
 }
