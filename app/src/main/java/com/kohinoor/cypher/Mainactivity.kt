@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var appUpdater: AppUpdater
     private lateinit var consentManager: KCypherConsentManager
+    private lateinit var appOpenAdManager: KCypherAppOpenAdManager
+    private var isActivityResumed = false
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -190,7 +192,10 @@ class MainActivity : ComponentActivity() {
         // Refresh consent state on every launch and display any required UMP form.
         // The dashboard continues after consent completion or a consent-network error.
         consentManager = KCypherConsentManager(this)
-        consentManager.gatherConsent(this) { _ ->
+        appOpenAdManager = KCypherAppOpenAdManager(this)
+        consentManager.gatherConsent(this) { canRequestAds ->
+            appOpenAdManager.onConsentReady(canRequestAds)
+            if (isActivityResumed) appOpenAdManager.onAppForeground(this)
             if (!isFinishing && !isDestroyed) {
                 // Restoring old WebView history can bring back a previous UI version.
                 webView.loadUrl(HOME_URL)
@@ -283,12 +288,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isActivityResumed = true
+        if (::appOpenAdManager.isInitialized) appOpenAdManager.onAppForeground(this)
         if (::appUpdater.isInitialized) appUpdater.onResume()
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             getSharedPreferences("kcypher_push", MODE_PRIVATE)
                 .edit().putString("fcm_token", token).apply()
             deliverFcmTokenToWebView()
         }
+    }
+
+    override fun onPause() {
+        isActivityResumed = false
+        if (::appOpenAdManager.isInitialized) appOpenAdManager.onAppBackground()
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
