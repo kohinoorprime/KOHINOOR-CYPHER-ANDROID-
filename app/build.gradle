@@ -51,6 +51,9 @@ android {
 dependencies {
     implementation 'androidx.activity:activity-ktx:1.10.1'
 
-    // FCM only; keep the existing Android 6.0 (API 23) minimum supported.
+    // Existing Firebase Cloud Messaging integration.
     implementation 'com.google.firebase:firebase-messaging:25.0.1'
+
+    // Google Mobile Ads SDK. Ad requests remain disabled until consent + reward validation are implemented.
+    implementation 'com.google.android.gms:play-services-ads:24.0.0'
 }
