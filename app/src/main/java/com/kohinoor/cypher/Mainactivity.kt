@@ -22,6 +22,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.webkit.ValueCallback
 import org.json.JSONObject
@@ -35,6 +36,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var appUpdater: AppUpdater
+    private lateinit var consentManager: KCypherConsentManager
+    private lateinit var appOpenAdManager: KCypherAppOpenAdManager
+    private lateinit var rewardedAdManager: KCypherRewardedAdManager
+    private var isActivityResumed = false
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -155,6 +160,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Expose only the narrowly scoped UMP privacy-options action to the trusted dashboard.
+        webView.addJavascriptInterface(AndroidPrivacyBridge(), "KCypherPrivacyBridge")
+        webView.addJavascriptInterface(AndroidRewardBridge(), "KCypherRewardBridge")
+
         // Show the KOHINOOR emblem while the dashboard starts loading.
         val root = FrameLayout(this)
         root.addView(
@@ -182,9 +191,23 @@ class MainActivity : ComponentActivity() {
         )
         setContentView(root)
 
-        // Always open the current hosted dashboard on launch.
-        // Restoring an old WebView history can bring back a previous UI version.
-        webView.loadUrl(HOME_URL)
+        // Refresh consent state on every launch and display any required UMP form.
+        // The dashboard continues after consent completion or a consent-network error.
+        consentManager = KCypherConsentManager(this)
+        appOpenAdManager = KCypherAppOpenAdManager(this)
+        rewardedAdManager = KCypherRewardedAdManager(::dispatchRewardAdStatus)
+        appOpenAdManager.setSdkReadyListener {
+            if (::rewardedAdManager.isInitialized) rewardedAdManager.onMobileAdsInitialized()
+        }
+        consentManager.gatherConsent(this) { canRequestAds ->
+            appOpenAdManager.onConsentReady(canRequestAds)
+            rewardedAdManager.onConsentReady(canRequestAds)
+            if (isActivityResumed) appOpenAdManager.onAppForeground(this)
+            if (!isFinishing && !isDestroyed) {
+                // Restoring old WebView history can bring back a previous UI version.
+                webView.loadUrl(HOME_URL)
+            }
+        }
 
         Handler(Looper.getMainLooper()).postDelayed({
             if (!isFinishing && !isDestroyed && splash.parent === root) {
@@ -204,6 +227,84 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    private inner class AndroidPrivacyBridge {
+        @JavascriptInterface
+        fun isPrivacyOptionsRequired(): Boolean =
+            ::consentManager.isInitialized && consentManager.isPrivacyOptionsRequired
+
+        @JavascriptInterface
+        fun openPrivacyOptions() {
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !::consentManager.isInitialized) return@runOnUiThread
+                if (consentManager.isPrivacyOptionsRequired) {
+                    consentManager.showPrivacyOptionsForm(this@MainActivity) {
+                        val canRequestAds = consentManager.canRequestAds()
+                        // A privacy-options change can move consent from denied to allowed,
+                        // so refresh both ad managers rather than waiting for a process restart.
+                        appOpenAdManager.onConsentReady(canRequestAds)
+                        rewardedAdManager.onConsentReady(canRequestAds)
+                        webView.evaluateJavascript(
+                            "window.KCypherPrivacyOptions && window.KCypherPrivacyOptions.refresh();" +
+                                "window.KCypherRewardUnlock && window.KCypherRewardUnlock.refresh();",
+                            null
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private inner class AndroidRewardBridge {
+        @JavascriptInterface
+        fun isRewardedAdAvailable(): Boolean =
+            ::rewardedAdManager.isInitialized &&
+                rewardedAdManager.isAvailable &&
+                !isFinishing &&
+                !isDestroyed
+
+        @JavascriptInterface
+        fun cancelRewardedAd(requestId: String) {
+            runOnUiThread {
+                if (::rewardedAdManager.isInitialized) rewardedAdManager.cancel(requestId)
+            }
+        }
+
+        @JavascriptInterface
+        fun showRewardedAd(adUnitId: String, userId: String, customData: String, requestId: String) {
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !::rewardedAdManager.isInitialized) {
+                    dispatchRewardAdStatus(requestId, "not_ready")
+                    return@runOnUiThread
+                }
+                rewardedAdManager.show(
+                    this@MainActivity,
+                    adUnitId,
+                    userId,
+                    customData,
+                    requestId
+                )
+            }
+        }
+    }
+
+    private fun dispatchRewardAdStatus(requestId: String, status: String) {
+        if (!::webView.isInitialized || isFinishing || isDestroyed) return
+        val payload = JSONObject()
+            .put("requestId", requestId)
+            .put("status", status)
+            .toString()
+        val quotedPayload = JSONObject.quote(payload)
+        webView.post {
+            if (!isFinishing && !isDestroyed) {
+                webView.evaluateJavascript(
+                    "(function(){var detail=JSON.parse($quotedPayload);" +
+                        "window.dispatchEvent(new CustomEvent('kcypher:reward-ad-status',{detail:detail}));})();",
+                    null
+                )
+            }
+        }
     }
 
     private fun createNotificationChannel() {
@@ -251,12 +352,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isActivityResumed = true
+        if (::appOpenAdManager.isInitialized) appOpenAdManager.onAppForeground(this)
         if (::appUpdater.isInitialized) appUpdater.onResume()
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             getSharedPreferences("kcypher_push", MODE_PRIVATE)
                 .edit().putString("fcm_token", token).apply()
             deliverFcmTokenToWebView()
         }
+    }
+
+    override fun onPause() {
+        isActivityResumed = false
+        if (::appOpenAdManager.isInitialized) appOpenAdManager.onAppBackground()
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -268,6 +377,7 @@ class MainActivity : ComponentActivity() {
         pendingFileChooserCallback?.onReceiveValue(null)
         pendingFileChooserCallback = null
         if (::appUpdater.isInitialized) appUpdater.destroy()
+        if (::rewardedAdManager.isInitialized) rewardedAdManager.destroy()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")

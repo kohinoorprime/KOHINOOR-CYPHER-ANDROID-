@@ -5,6 +5,18 @@ plugins {
 }
 
 def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def testRewardedAdUnitId = 'ca-app-pub-3940256099942544/5224354917'
+def testAppOpenAdUnitId = 'ca-app-pub-3940256099942544/9257395921'
+def releaseRewardedAdUnitId = providers.gradleProperty('ADMOB_REWARDED_AD_UNIT_ID')
+    .orElse(providers.environmentVariable('ADMOB_REWARDED_AD_UNIT_ID'))
+    .getOrElse(testRewardedAdUnitId)
+def releaseAppOpenAdUnitId = providers.gradleProperty('ADMOB_APP_OPEN_AD_UNIT_ID')
+    .orElse(providers.environmentVariable('ADMOB_APP_OPEN_AD_UNIT_ID'))
+    .getOrElse(testAppOpenAdUnitId)
+def isValidAdUnitId = { value -> value ==~ 'ca-app-pub-[0-9]+/[0-9]+' }
+if (!isValidAdUnitId(releaseRewardedAdUnitId) || !isValidAdUnitId(releaseAppOpenAdUnitId)) {
+    throw new GradleException('Invalid AdMob ad unit ID format')
+}
 
 android {
     namespace 'com.kohinoor.cypher'
@@ -16,6 +28,10 @@ android {
         targetSdk 35
         versionCode 3
         versionName '1.2'
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
@@ -30,7 +46,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug APKs always use Google's official test ad units.
+            buildConfigField 'String', 'ADMOB_REWARDED_AD_UNIT_ID', '"' + testRewardedAdUnitId + '"'
+            buildConfigField 'String', 'ADMOB_APP_OPEN_AD_UNIT_ID', '"' + testAppOpenAdUnitId + '"'
+        }
         release {
+            // Release ad units come from CI environment variables / Gradle properties.
+            buildConfigField 'String', 'ADMOB_REWARDED_AD_UNIT_ID', '"' + releaseRewardedAdUnitId + '"'
+            buildConfigField 'String', 'ADMOB_APP_OPEN_AD_UNIT_ID', '"' + releaseAppOpenAdUnitId + '"'
             if (releaseKeystorePath != null && !releaseKeystorePath.isEmpty()) {
                 signingConfig signingConfigs.release
             }
@@ -56,4 +80,7 @@ dependencies {
 
     // Google Mobile Ads SDK. Ad requests remain disabled until consent + reward validation are implemented.
     implementation 'com.google.android.gms:play-services-ads:24.0.0'
+
+    // UMP consent flow; minimum Android API 23 is preserved.
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }
