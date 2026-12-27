@@ -27,8 +27,8 @@ class KCypherRewardedAdManager(
         )
     }
 
-    private var consentAllowsAds = false
-    private var sdkReady = false
+    @Volatile private var consentAllowsAds = false
+    @Volatile private var sdkReady = false
     private var isLoading = false
     private var isShowing = false
     private var activeRequestId: String? = null
