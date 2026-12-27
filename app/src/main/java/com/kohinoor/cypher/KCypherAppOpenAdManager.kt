@@ -107,6 +107,11 @@ class KCypherAppOpenAdManager(context: Context) {
             object : AppOpenAd.AppOpenAdLoadCallback() {
                 override fun onAdLoaded(ad: AppOpenAd) {
                     isLoading = false
+                    // A load may finish after the user withdraws consent. Discard it.
+                    if (!adsConsentGranted) {
+                        appOpenAd = null
+                        return
+                    }
                     appOpenAd = ad
                     if (isForeground && !activity.isFinishing && !activity.isDestroyed && isEligible()) {
                         showAd(activity, ad)
