@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var appUpdater: AppUpdater
+    private lateinit var consentManager: KCypherConsentManager
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -182,9 +183,15 @@ class MainActivity : ComponentActivity() {
         )
         setContentView(root)
 
-        // Always open the current hosted dashboard on launch.
-        // Restoring an old WebView history can bring back a previous UI version.
-        webView.loadUrl(HOME_URL)
+        // Refresh consent state on every launch and display any required UMP form.
+        // The dashboard continues after consent completion or a consent-network error.
+        consentManager = KCypherConsentManager(this)
+        consentManager.gatherConsent(this) { _ ->
+            if (!isFinishing && !isDestroyed) {
+                // Restoring old WebView history can bring back a previous UI version.
+                webView.loadUrl(HOME_URL)
+            }
+        }
 
         Handler(Looper.getMainLooper()).postDelayed({
             if (!isFinishing && !isDestroyed && splash.parent === root) {
