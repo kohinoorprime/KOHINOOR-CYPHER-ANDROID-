@@ -12,8 +12,8 @@ import com.google.android.gms.ads.appopen.AppOpenAd
 /**
  * Consent-gated App Open ads with a three-hour minimum interval.
  *
- * Uses Google's official test App Open ad unit until a production unit is
- * explicitly configured. No reward or entitlement is granted by this format.
+ * Uses Google's official test App Open ad unit in debug builds and a configured
+ * production unit in signed release builds. No reward or entitlement is granted by this format.
  */
 class KCypherAppOpenAdManager(context: Context) {
     companion object {
