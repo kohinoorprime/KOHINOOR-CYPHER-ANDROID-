@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var appUpdater: AppUpdater
     private lateinit var consentManager: KCypherConsentManager
     private lateinit var appOpenAdManager: KCypherAppOpenAdManager
+    private lateinit var rewardedAdManager: KCypherRewardedAdManager
     private var isActivityResumed = false
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
@@ -161,6 +162,7 @@ class MainActivity : ComponentActivity() {
 
         // Expose only the narrowly scoped UMP privacy-options action to the trusted dashboard.
         webView.addJavascriptInterface(AndroidPrivacyBridge(), "KCypherPrivacyBridge")
+        webView.addJavascriptInterface(AndroidRewardBridge(), "KCypherRewardBridge")
 
         // Show the KOHINOOR emblem while the dashboard starts loading.
         val root = FrameLayout(this)
@@ -193,8 +195,13 @@ class MainActivity : ComponentActivity() {
         // The dashboard continues after consent completion or a consent-network error.
         consentManager = KCypherConsentManager(this)
         appOpenAdManager = KCypherAppOpenAdManager(this)
+        rewardedAdManager = KCypherRewardedAdManager(::dispatchRewardAdStatus)
+        appOpenAdManager.setSdkReadyListener {
+            if (::rewardedAdManager.isInitialized) rewardedAdManager.onMobileAdsInitialized()
+        }
         consentManager.gatherConsent(this) { canRequestAds ->
             appOpenAdManager.onConsentReady(canRequestAds)
+            rewardedAdManager.onConsentReady(canRequestAds)
             if (isActivityResumed) appOpenAdManager.onAppForeground(this)
             if (!isFinishing && !isDestroyed) {
                 // Restoring old WebView history can bring back a previous UI version.
@@ -239,6 +246,50 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    private inner class AndroidRewardBridge {
+        @JavascriptInterface
+        fun isRewardedAdAvailable(): Boolean =
+            ::rewardedAdManager.isInitialized &&
+                rewardedAdManager.isAvailable &&
+                !isFinishing &&
+                !isDestroyed
+
+        @JavascriptInterface
+        fun showRewardedAd(adUnitId: String, userId: String, customData: String, requestId: String) {
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !::rewardedAdManager.isInitialized) {
+                    dispatchRewardAdStatus(requestId, "not_ready")
+                    return@runOnUiThread
+                }
+                rewardedAdManager.show(
+                    this@MainActivity,
+                    adUnitId,
+                    userId,
+                    customData,
+                    requestId
+                )
+            }
+        }
+    }
+
+    private fun dispatchRewardAdStatus(requestId: String, status: String) {
+        if (!::webView.isInitialized || isFinishing || isDestroyed) return
+        val payload = JSONObject()
+            .put("requestId", requestId)
+            .put("status", status)
+            .toString()
+        val quotedPayload = JSONObject.quote(payload)
+        webView.post {
+            if (!isFinishing && !isDestroyed) {
+                webView.evaluateJavascript(
+                    "(function(){var detail=JSON.parse($quotedPayload);" +
+                        "window.dispatchEvent(new CustomEvent('kcypher:reward-ad-status',{detail:detail}));})();",
+                    null
+                )
             }
         }
     }
@@ -313,6 +364,7 @@ class MainActivity : ComponentActivity() {
         pendingFileChooserCallback?.onReceiveValue(null)
         pendingFileChooserCallback = null
         if (::appUpdater.isInitialized) appUpdater.destroy()
+        if (::rewardedAdManager.isInitialized) rewardedAdManager.destroy()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")
