@@ -5,6 +5,18 @@ plugins {
 }
 
 def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def testRewardedAdUnitId = 'ca-app-pub-3940256099942544/5224354917'
+def testAppOpenAdUnitId = 'ca-app-pub-3940256099942544/9257395921'
+def releaseRewardedAdUnitId = providers.gradleProperty('ADMOB_REWARDED_AD_UNIT_ID')
+    .orElse(providers.environmentVariable('ADMOB_REWARDED_AD_UNIT_ID'))
+    .getOrElse(testRewardedAdUnitId)
+def releaseAppOpenAdUnitId = providers.gradleProperty('ADMOB_APP_OPEN_AD_UNIT_ID')
+    .orElse(providers.environmentVariable('ADMOB_APP_OPEN_AD_UNIT_ID'))
+    .getOrElse(testAppOpenAdUnitId)
+def isValidAdUnitId = { value -> value ==~ /^ca-app-pub-[0-9]+\\/[0-9]+$/ }
+if (!isValidAdUnitId(releaseRewardedAdUnitId) || !isValidAdUnitId(releaseAppOpenAdUnitId)) {
+    throw new GradleException('Invalid AdMob ad unit ID format')
+}
 
 android {
     namespace 'com.kohinoor.cypher'
@@ -18,7 +30,7 @@ android {
         versionName '1.2'
     }
 
-    signingConfigs {
+    buildFeatures {\n        buildConfig true\n    }\n\n    signingConfigs {
         release {
             if (releaseKeystorePath != null && !releaseKeystorePath.isEmpty()) {
                 storeFile file(releaseKeystorePath)
