@@ -42,7 +42,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug APKs always use Google's official test ad units.
+            buildConfigField 'String', 'ADMOB_REWARDED_AD_UNIT_ID', '"' + testRewardedAdUnitId + '"'
+            buildConfigField 'String', 'ADMOB_APP_OPEN_AD_UNIT_ID', '"' + testAppOpenAdUnitId + '"'
+        }
         release {
+            // Release ad units come from CI environment variables / Gradle properties.
+            buildConfigField 'String', 'ADMOB_REWARDED_AD_UNIT_ID', '"' + releaseRewardedAdUnitId + '"'
+            buildConfigField 'String', 'ADMOB_APP_OPEN_AD_UNIT_ID', '"' + releaseAppOpenAdUnitId + '"'
             if (releaseKeystorePath != null && !releaseKeystorePath.isEmpty()) {
                 signingConfig signingConfigs.release
             }
