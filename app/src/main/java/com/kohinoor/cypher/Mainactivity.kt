@@ -39,6 +39,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var consentManager: KCypherConsentManager
     private lateinit var appOpenAdManager: KCypherAppOpenAdManager
     private lateinit var rewardedAdManager: KCypherRewardedAdManager
+    private lateinit var displayAdManager: KCypherDisplayAdManager
+    private lateinit var bannerContainer: FrameLayout
+    private var bannerHeightPx = 0
     private var isActivityResumed = false
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
 
@@ -133,7 +136,16 @@ class MainActivity : ComponentActivity() {
                         uri.scheme.equals("https", ignoreCase = true) &&
                         uri.host.equals(HOME_HOST, ignoreCase = true)
 
-                    if (isTrustedAppPage) return false
+                    if (isTrustedAppPage) {
+                        val isCommunityTransition = uri.path?.endsWith("/community.html", ignoreCase = true) == true
+                        if (isCommunityTransition && ::displayAdManager.isInitialized) {
+                            displayAdManager.showInterstitialBeforeNavigation(uri.toString()) { destination ->
+                                if (!isFinishing && !isDestroyed) view.loadUrl(destination)
+                            }
+                            return true
+                        }
+                        return false
+                    }
 
                     // External HTTPS pages (for example, TradingView) open in the browser.
                     if (uri.scheme.equals("https", ignoreCase = true)) {
@@ -189,7 +201,31 @@ class MainActivity : ComponentActivity() {
                 Gravity.CENTER
             )
         )
+        bannerContainer = FrameLayout(this)
+        root.addView(
+            bannerContainer,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        )
         setContentView(root)
+
+        displayAdManager = KCypherDisplayAdManager(this, bannerContainer) { height ->
+            bannerHeightPx = height
+            if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                val quotedHeight = height.toString()
+                webView.post {
+                    webView.evaluateJavascript(
+                        "(function(){var n=document.getElementById('kc-bottom-nav');" +
+                            "if(n)n.style.bottom='${quotedHeight}px';" +
+                            "document.body.style.paddingBottom='${quotedHeight}px';})();",
+                        null
+                    )
+                }
+            }
+        }
 
         // Refresh consent state on every launch and display any required UMP form.
         // The dashboard continues after consent completion or a consent-network error.
@@ -198,10 +234,12 @@ class MainActivity : ComponentActivity() {
         rewardedAdManager = KCypherRewardedAdManager(::dispatchRewardAdStatus)
         appOpenAdManager.setSdkReadyListener {
             if (::rewardedAdManager.isInitialized) rewardedAdManager.onMobileAdsInitialized()
+            if (::displayAdManager.isInitialized) displayAdManager.onMobileAdsInitialized()
         }
         consentManager.gatherConsent(this) { canRequestAds ->
             appOpenAdManager.onConsentReady(canRequestAds)
             rewardedAdManager.onConsentReady(canRequestAds)
+            displayAdManager.onConsentReady(canRequestAds)
             if (isActivityResumed) appOpenAdManager.onAppForeground(this)
             if (!isFinishing && !isDestroyed) {
                 // Restoring old WebView history can bring back a previous UI version.
@@ -245,6 +283,7 @@ class MainActivity : ComponentActivity() {
                         // so refresh both ad managers rather than waiting for a process restart.
                         appOpenAdManager.onConsentReady(canRequestAds)
                         rewardedAdManager.onConsentReady(canRequestAds)
+                        displayAdManager.onConsentReady(canRequestAds)
                         webView.evaluateJavascript(
                             "window.KCypherPrivacyOptions && window.KCypherPrivacyOptions.refresh();" +
                                 "window.KCypherRewardUnlock && window.KCypherRewardUnlock.refresh();",
@@ -378,6 +417,7 @@ class MainActivity : ComponentActivity() {
         pendingFileChooserCallback = null
         if (::appUpdater.isInitialized) appUpdater.destroy()
         if (::rewardedAdManager.isInitialized) rewardedAdManager.destroy()
+        if (::displayAdManager.isInitialized) displayAdManager.destroy()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")
