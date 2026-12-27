@@ -1,7 +1,7 @@
 # K-CYPHER Android — AdMob rewarded ads foundation
 
 ## Current stage
-This change adds the Google Mobile Ads SDK and registers the AdMob app ID in the Android manifest. It deliberately does **not** initialize the SDK, request ads, display ads, or grant rewards yet.
+The foundation registers the AdMob app ID and Google Mobile Ads SDK. The UMP SDK now refreshes consent information on every app launch and presents any required consent form before the hosted dashboard loads. It deliberately does **not** initialize Google Mobile Ads, request ads, display ads, or grant rewards yet.
 
 ## Development safety
 - Use Google's official rewarded test ad unit ID during development: `ca-app-pub-3940256099942544/5224354917`.
