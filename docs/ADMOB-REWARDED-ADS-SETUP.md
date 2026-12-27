@@ -19,7 +19,7 @@ The Web repository contains the reward attempt/entitlement UI and SSV backend. S
 - App Open ad unit: `ca-app-pub-9927158861754898/5124447394`
 - Rewarded ad unit: `ca-app-pub-9927158861754898/3450128448`
 
-The Banner, Interstitial and Rewarded Interstitial ad-unit IDs must be confirmed in AdMob Console before the signed release gate can pass.
+The Banner and Interstitial ad-unit IDs must be confirmed in AdMob Console before the signed release gate can pass. Rewarded Interstitial is not currently implemented or required.
 
 ## Android build configuration
 
