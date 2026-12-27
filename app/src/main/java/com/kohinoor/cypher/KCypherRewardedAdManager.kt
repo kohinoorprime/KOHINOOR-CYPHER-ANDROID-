@@ -64,25 +64,25 @@ class KCypherRewardedAdManager(
         }
         if (adUnitId != TEST_REWARDED_AD_UNIT_ID) {
             // Production units must not be requested by this test-only build.
-            onStatus(requestId, "not_allowed")
+            emitStatus(requestId, "not_allowed")
             return
         }
         if (!UUID_PATTERN.matches(userId) ||
             !UUID_PATTERN.matches(customData) ||
             !UUID_PATTERN.matches(requestId)
         ) {
-            onStatus(requestId, "invalid_request")
+            emitStatus(requestId, "invalid_request")
             return
         }
         if (activity.isFinishing || activity.isDestroyed || isLoading || isShowing) {
-            onStatus(requestId, "busy")
+            emitStatus(requestId, "busy")
             return
         }
 
         activeRequestId = requestId
         isLoading = true
         rewardedAd = null
-        onStatus(requestId, "loading")
+        emitStatus(requestId, "loading")
 
         RewardedAd.load(
             activity,
@@ -110,21 +110,21 @@ class KCypherRewardedAdManager(
                     ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                         override fun onAdShowedFullScreenContent() {
                             isShowing = true
-                            onStatus(requestId, "shown")
+                            emitStatus(requestId, "shown")
                         }
 
                         override fun onAdDismissedFullScreenContent() {
                             isShowing = false
                             rewardedAd = null
                             activeRequestId = null
-                            onStatus(requestId, if (clientReportedEarned) "earned_closed" else "closed")
+                            emitStatus(requestId, if (clientReportedEarned) "earned_closed" else "closed")
                         }
 
                         override fun onAdFailedToShowFullScreenContent(error: AdError) {
                             isShowing = false
                             rewardedAd = null
                             activeRequestId = null
-                            onStatus(requestId, "failed")
+                            emitStatus(requestId, "failed")
                         }
                     }
 
@@ -133,7 +133,7 @@ class KCypherRewardedAdManager(
                         clientReportedEarned = true
                         // This is only a client-side display event. It never
                         // grants access; the Web app waits for signed SSV state.
-                        onStatus(requestId, "client_earned")
+                        emitStatus(requestId, "client_earned")
                     }
                 }
 
@@ -141,7 +141,7 @@ class KCypherRewardedAdManager(
                     isLoading = false
                     rewardedAd = null
                     if (activeRequestId == requestId) activeRequestId = null
-                    onStatus(requestId, "failed")
+                    emitStatus(requestId, "failed")
                 }
             }
         )
