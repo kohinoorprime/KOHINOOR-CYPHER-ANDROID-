@@ -37,6 +37,12 @@ class KCypherAppOpenAdManager(context: Context) {
     private var sdkInitialized = false
     private var sdkReady = false
     private var currentActivity = WeakReference<Activity>(null)
+    private var sdkReadyListener: (() -> Unit)? = null
+
+    fun setSdkReadyListener(listener: () -> Unit) {
+        sdkReadyListener = listener
+        if (sdkReady) listener()
+    }
 
     fun onConsentReady(canRequestAds: Boolean) {
         adsConsentGranted = canRequestAds
@@ -46,6 +52,7 @@ class KCypherAppOpenAdManager(context: Context) {
             sdkInitialized = true
             MobileAds.initialize(appContext) {
                 sdkReady = true
+                sdkReadyListener?.invoke()
                 currentActivity.get()?.let { activity ->
                     if (isForeground && !activity.isFinishing && !activity.isDestroyed) {
                         loadAd(activity)
