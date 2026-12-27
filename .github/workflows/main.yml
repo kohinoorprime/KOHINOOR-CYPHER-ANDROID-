@@ -72,15 +72,26 @@ jobs:
           gradle-version: '8.9'
       - name: Validate production AdMob ad unit IDs
         env:
-          ADMOB_REWARDED_AD_UNIT_ID: ${{ vars.ADMOB_REWARDED_AD_UNIT_ID }}
           ADMOB_APP_OPEN_AD_UNIT_ID: ${{ vars.ADMOB_APP_OPEN_AD_UNIT_ID }}
+          ADMOB_BANNER_AD_UNIT_ID: ${{ vars.ADMOB_BANNER_AD_UNIT_ID }}
+          ADMOB_INTERSTITIAL_AD_UNIT_ID: ${{ vars.ADMOB_INTERSTITIAL_AD_UNIT_ID }}
+          ADMOB_REWARDED_AD_UNIT_ID: ${{ vars.ADMOB_REWARDED_AD_UNIT_ID }}
+          ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID: ${{ vars.ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID }}
         run: |
-          test -n "$ADMOB_REWARDED_AD_UNIT_ID" || (echo "Missing ADMOB_REWARDED_AD_UNIT_ID repository variable" && exit 1)
-          test -n "$ADMOB_APP_OPEN_AD_UNIT_ID" || (echo "Missing ADMOB_APP_OPEN_AD_UNIT_ID repository variable" && exit 1)
-          [[ "$ADMOB_REWARDED_AD_UNIT_ID" =~ ^ca-app-pub-[0-9]+/[0-9]+$ ]] || (echo "Invalid rewarded ad unit ID format" && exit 1)
-          [[ "$ADMOB_APP_OPEN_AD_UNIT_ID" =~ ^ca-app-pub-[0-9]+/[0-9]+$ ]] || (echo "Invalid App Open ad unit ID format" && exit 1)
-          test "$ADMOB_REWARDED_AD_UNIT_ID" != "ca-app-pub-3940256099942544/5224354917" || (echo "Production rewarded ad unit cannot be Google's test unit" && exit 1)
-          test "$ADMOB_APP_OPEN_AD_UNIT_ID" != "ca-app-pub-3940256099942544/9257395921" || (echo "Production App Open ad unit cannot be Google's test unit" && exit 1)
+          set -euo pipefail
+          declare -A ad_units=(
+            [ADMOB_APP_OPEN_AD_UNIT_ID]="$ADMOB_APP_OPEN_AD_UNIT_ID"
+            [ADMOB_BANNER_AD_UNIT_ID]="$ADMOB_BANNER_AD_UNIT_ID"
+            [ADMOB_INTERSTITIAL_AD_UNIT_ID]="$ADMOB_INTERSTITIAL_AD_UNIT_ID"
+            [ADMOB_REWARDED_AD_UNIT_ID]="$ADMOB_REWARDED_AD_UNIT_ID"
+            [ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID]="$ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID"
+          )
+          for name in "${!ad_units[@]}"; do
+            value="${ad_units[$name]}"
+            test -n "$value" || (echo "Missing repository variable $name" && exit 1)
+            [[ "$value" =~ ^ca-app-pub-[0-9]+/[0-9]+$ ]] || (echo "Invalid AdMob unit ID format: $name" && exit 1)
+            [[ "$value" != *"3940256099942544"* ]] || (echo "Google test ad unit cannot be used for production: $name" && exit 1)
+          done
       - name: Configure stable release signing key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
