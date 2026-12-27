@@ -240,8 +240,14 @@ class MainActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed || !::consentManager.isInitialized) return@runOnUiThread
                 if (consentManager.isPrivacyOptionsRequired) {
                     consentManager.showPrivacyOptionsForm(this@MainActivity) {
+                        val canRequestAds = consentManager.canRequestAds()
+                        // A privacy-options change can move consent from denied to allowed,
+                        // so refresh both ad managers rather than waiting for a process restart.
+                        appOpenAdManager.onConsentReady(canRequestAds)
+                        rewardedAdManager.onConsentReady(canRequestAds)
                         webView.evaluateJavascript(
-                            "window.KCypherPrivacyOptions && window.KCypherPrivacyOptions.refresh();",
+                            "window.KCypherPrivacyOptions && window.KCypherPrivacyOptions.refresh();" +
+                                "window.KCypherRewardUnlock && window.KCypherRewardUnlock.refresh();",
                             null
                         )
                     }
