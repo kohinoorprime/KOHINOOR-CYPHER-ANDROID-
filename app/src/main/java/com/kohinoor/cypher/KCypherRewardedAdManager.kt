@@ -19,8 +19,6 @@ class KCypherRewardedAdManager(
     private val statusCallback: (requestId: String, status: String) -> Unit
 ) {
     companion object {
-        const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
-
         private val UUID_PATTERN = Regex(
             "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
             RegexOption.IGNORE_CASE
@@ -62,8 +60,8 @@ class KCypherRewardedAdManager(
             emitStatus(requestId, "not_ready")
             return
         }
-        if (adUnitId != TEST_REWARDED_AD_UNIT_ID) {
-            // Production units must not be requested by this test-only build.
+        if (adUnitId != BuildConfig.ADMOB_REWARDED_AD_UNIT_ID) {
+            // Only the ad unit compiled into this Android build may be requested.
             emitStatus(requestId, "not_allowed")
             return
         }
@@ -86,7 +84,7 @@ class KCypherRewardedAdManager(
 
         RewardedAd.load(
             activity,
-            TEST_REWARDED_AD_UNIT_ID,
+            BuildConfig.ADMOB_REWARDED_AD_UNIT_ID,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
