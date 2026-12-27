@@ -31,12 +31,13 @@ This repository builds the native Android shell for the K-CYPHER website.
 The workflow builds a signed release APK only when a version tag matching `v*` is pushed. Before publishing:
 
 1. Increase both `versionCode` and `versionName` in `app/build.gradle`.
-2. In repository **Settings → Secrets and variables → Actions → Variables**, configure all five production ad-unit variables:
+2. In repository **Settings → Secrets and variables → Actions → Variables**, configure the four active production ad-unit variables:
    - `ADMOB_APP_OPEN_AD_UNIT_ID`
    - `ADMOB_BANNER_AD_UNIT_ID`
    - `ADMOB_INTERSTITIAL_AD_UNIT_ID`
    - `ADMOB_REWARDED_AD_UNIT_ID`
-   - `ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID`
+
+   `ADMOB_REWARDED_INTERSTITIAL_AD_UNIT_ID` is optional because no Rewarded Interstitial manager is currently implemented. Configure it only when that ad format is added.
 3. In repository **Settings → Secrets and variables → Actions → Secrets**, configure:
    - `ANDROID_KEYSTORE_BASE64`
    - `ANDROID_KEYSTORE_PASSWORD`
