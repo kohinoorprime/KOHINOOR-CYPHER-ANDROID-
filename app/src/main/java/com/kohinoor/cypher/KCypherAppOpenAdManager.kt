@@ -21,9 +21,6 @@ class KCypherAppOpenAdManager(context: Context) {
         private const val LAST_SHOWN_KEY = "last_shown_at"
         private const val AD_INTERVAL_MS = 3L * 60L * 60L * 1000L
 
-        // Google's official Android App Open test ad unit. Replace only when
-        // production ad activation and policy checks are explicitly approved.
-        private const val TEST_APP_OPEN_AD_UNIT_ID = "ca-app-pub-3940256099942544/9257395921"
     }
 
     private val appContext = context.applicationContext
@@ -102,7 +99,7 @@ class KCypherAppOpenAdManager(context: Context) {
 
         AppOpenAd.load(
             appContext,
-            TEST_APP_OPEN_AD_UNIT_ID,
+            BuildConfig.ADMOB_APP_OPEN_AD_UNIT_ID,
             AdRequest.Builder().build(),
             object : AppOpenAd.AppOpenAdLoadCallback() {
                 override fun onAdLoaded(ad: AppOpenAd) {
