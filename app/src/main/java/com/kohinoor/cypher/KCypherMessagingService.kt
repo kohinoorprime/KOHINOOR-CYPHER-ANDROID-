@@ -3,6 +3,8 @@ package com.kohinoor.cypher
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
 import android.content.Context
 import android.os.Build
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -14,7 +16,8 @@ class KCypherMessagingService : FirebaseMessagingService() {
         super.onNewToken(token)
         getSharedPreferences("kcypher_push", Context.MODE_PRIVATE)
             .edit().putString("fcm_token", token).apply()
-        // Next step: sync this token to the authenticated Supabase user.
+        // MainActivity forwards the token to the trusted WebView; firebase-push.js
+        // registers it against the currently authenticated Supabase account.
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -51,10 +54,22 @@ class KCypherMessagingService : FirebaseMessagingService() {
             Notification.Builder(this)
         }
 
+        // Tapping an alert should return the user to the unified K-CYPHER app.
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = builder
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(body)
+            .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .build()
 
