@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 loadsImagesAutomatically = true
+                // The muted K-CYPHER intro video must autoplay before the sign-in button appears.
+                mediaPlaybackRequiresUserGesture = false
 
                 // Keep the remote page isolated from local files and insecure content.
                 allowFileAccess = false
