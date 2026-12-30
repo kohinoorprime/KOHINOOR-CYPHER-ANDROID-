@@ -8,15 +8,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -63,7 +59,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val HOME_HOST = "kohinoorprime.github.io"
         private const val HOME_URL = "https://kohinoorprime.github.io/K-CYPHER-/"
-        private const val SPLASH_DURATION_MS = 3000L
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -176,29 +171,14 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(AndroidPrivacyBridge(), "KCypherPrivacyBridge")
         webView.addJavascriptInterface(AndroidRewardBridge(), "KCypherRewardBridge")
 
-        // Show the KOHINOOR emblem while the dashboard starts loading.
+        // The WebView homepage owns the shared animated logo + sign-in intro.
+        // Keeping one splash implementation prevents the native and web intros overlapping.
         val root = FrameLayout(this)
         root.addView(
             webView,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
-
-        val splash = ImageView(this).apply {
-            setBackgroundColor(Color.BLACK)
-            setImageResource(R.drawable.kohinoor_launcher)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(36, 36, 36, 36)
-            contentDescription = "KOHINOOR CYPHER"
-        }
-        root.addView(
-            splash,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.CENTER
             )
         )
         bannerContainer = FrameLayout(this)
@@ -246,12 +226,6 @@ class MainActivity : ComponentActivity() {
                 webView.loadUrl(HOME_URL)
             }
         }
-
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (!isFinishing && !isDestroyed && splash.parent === root) {
-                root.removeView(splash)
-            }
-        }, SPLASH_DURATION_MS)
 
         appUpdater = AppUpdater(this)
         appUpdater.start()
