@@ -354,6 +354,7 @@ class MainActivity : ComponentActivity() {
         val selector = when (section) {
             "Trade" -> "[data-kc=\"studio\"]"
             "Profile" -> "[data-kc=\"acc\"]"
+            "Community" -> "#kc-community-open"
             else -> return
         }
         val script = "(function(){var b=document.querySelector(" +
