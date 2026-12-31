@@ -178,8 +178,9 @@ fun NativeTradingScreen(modifier: Modifier = Modifier) {
             MetricCard(
                 "VWAP",
                 current?.vwap?.let { String.format(Locale.US, "$%,.4f", it) } ?: "—",
-                current?.vwap?.let { if (current.close >= it) "Price above VWAP" else "Price below VWAP" }
-                    ?: "Volume-weighted price unavailable",
+                current?.let { snapshot ->
+                    snapshot.vwap?.let { if (snapshot.close >= it) "Price above VWAP" else "Price below VWAP" }
+                } ?: "Volume-weighted price unavailable",
                 Modifier.fillMaxWidth()
             )
         }
