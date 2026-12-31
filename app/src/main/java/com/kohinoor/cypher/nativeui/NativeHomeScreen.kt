@@ -87,7 +87,7 @@ fun NativeHomeScreen(
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = {
-                                selectedTab = if (index >= 2) 0 else index
+                                selectedTab = if (index == 1 || index == 2) index else 0
                                 onSectionSelected(title)
                             },
                             icon = {
@@ -103,16 +103,12 @@ fun NativeHomeScreen(
             }
         ) { innerPadding ->
             when (selectedTab) {
-                0 -> HomeContent(Modifier.padding(innerPadding), onSectionSelected)
+                0 -> HomeContent(Modifier.padding(innerPadding)) { section ->
+                    if (section == "Trade") selectedTab = 2
+                    onSectionSelected(section)
+                }
                 1 -> MarketContent(Modifier.padding(innerPadding))
-                2 -> SectionContent(
-                    modifier = Modifier.padding(innerPadding),
-                    eyebrow = "TRADING STUDIO",
-                    title = "Trading tools",
-                    detail = "EMA 9/21, RSI, MACD and VWAP are planned for native chart analysis.",
-                    items = listOf("EMA 9 / EMA 21", "Relative Strength Index", "MACD", "VWAP"),
-                    footnote = "Educational market analysis only. K-CYPHER does not place trades."
-                )
+                2 -> NativeTradingScreen(Modifier.padding(innerPadding))
                 3 -> SectionContent(
                     modifier = Modifier.padding(innerPadding),
                     eyebrow = "ONE CONNECTED COMMUNITY",
