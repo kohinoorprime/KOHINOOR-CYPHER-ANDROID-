@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -131,6 +137,16 @@ private fun HomeContent(
     modifier: Modifier = Modifier,
     onSectionSelected: (String) -> Unit
 ) {
+    var marketSnapshot by remember { mutableStateOf<MarketSnapshot?>(null) }
+    LaunchedEffect(Unit) {
+        try {
+            marketSnapshot = withContext(Dispatchers.IO) { NativeMarketRepository.fetchTop100() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            marketSnapshot = null
+        }
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -181,6 +197,12 @@ private fun HomeContent(
                 }
             }
         }
+        item {
+            HomeMarketOverview(
+                snapshot = marketSnapshot,
+                onViewMarkets = { onSectionSelected("Markets") }
+            )
+        }
         item { SectionLabel("EXPLORE K-CYPHER") }
         item {
             FeatureCard("◈", "Market Intelligence", "Live prices, market movers and Top 100 assets") {
@@ -211,6 +233,15 @@ private fun MarketContent(modifier: Modifier = Modifier) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var searchQuery by remember { mutableStateOf("") }
+    var marketFilter by remember { mutableStateOf("All") }
+    val context = LocalContext.current
+    val marketPreferences = remember {
+        context.getSharedPreferences("kcypher_market_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var favorites by remember {
+        mutableStateOf(marketPreferences.getStringSet("favorites", emptySet())?.toSet() ?: emptySet())
+    }
 
     LaunchedEffect(refreshKey) {
         while (true) {
@@ -229,6 +260,17 @@ private fun MarketContent(modifier: Modifier = Modifier) {
             }
             delay(30_000)
         }
+    }
+
+    val visibleAssets = snapshot?.assets.orEmpty().filter { asset ->
+        val matchesSearch = searchQuery.isBlank() || asset.symbol.contains(searchQuery.trim(), ignoreCase = true)
+        val matchesFilter = when (marketFilter) {
+            "Gainers" -> asset.changePercent > 0.0
+            "Losers" -> asset.changePercent < 0.0
+            "Saved" -> asset.symbol in favorites
+            else -> true
+        }
+        matchesSearch && matchesFilter
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -250,6 +292,46 @@ private fun MarketContent(modifier: Modifier = Modifier) {
                 fontSize = 10.sp,
                 modifier = Modifier.padding(top = 5.dp)
             )
+            Surface(
+                color = CypherSurface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("⌕", color = CypherGold, fontSize = 19.sp)
+                    Box(Modifier.weight(1f).padding(start = 9.dp), contentAlignment = Alignment.CenterStart) {
+                        if (searchQuery.isEmpty()) {
+                            Text("Search coin or symbol", color = CypherMuted, fontSize = 13.sp)
+                        }
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it.take(24) },
+                            singleLine = true,
+                            textStyle = TextStyle(color = CypherText, fontSize = 13.sp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        Text("×", color = CypherGold, fontSize = 20.sp,
+                            modifier = Modifier.clickable { searchQuery = "" }.padding(start = 8.dp))
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                listOf("All", "Gainers", "Losers", "Saved").forEach { filter ->
+                    FilterChip(
+                        selected = marketFilter == filter,
+                        onClick = { marketFilter = filter },
+                        label = { Text(filter) }
+                    )
+                }
+            }
         }
 
         when {
@@ -259,8 +341,24 @@ private fun MarketContent(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 item { MarketColumnHeader() }
-                items(snapshot!!.assets, key = { it.symbol }) { asset ->
-                    MarketAssetRow(asset)
+                if (visibleAssets.isEmpty()) {
+                    item {
+                        StatusPanel(
+                            if (marketFilter == "Saved") "Your saved watchlist is empty." else "No matching coins.",
+                            "Try another search or filter."
+                        )
+                    }
+                }
+                items(visibleAssets, key = { it.symbol }) { asset ->
+                    MarketAssetRow(
+                        asset = asset,
+                        isFavorite = asset.symbol in favorites,
+                        onFavoriteClick = {
+                            val updated = if (asset.symbol in favorites) favorites - asset.symbol else favorites + asset.symbol
+                            favorites = updated
+                            marketPreferences.edit().putStringSet("favorites", updated.toSet()).apply()
+                        }
+                    )
                 }
             }
             loading -> StatusPanel("Connecting to public exchange feeds…")
@@ -293,7 +391,11 @@ private fun MarketColumnHeader() {
 }
 
 @Composable
-private fun MarketAssetRow(asset: MarketAsset) {
+private fun MarketAssetRow(
+    asset: MarketAsset,
+    isFavorite: Boolean,
+    onFavoriteClick: () -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = CypherSurface),
         shape = RoundedCornerShape(12.dp),
@@ -321,6 +423,12 @@ private fun MarketAssetRow(asset: MarketAsset) {
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 13.dp)
+            )
+            Text(
+                if (isFavorite) "★" else "☆",
+                color = CypherGold,
+                fontSize = 21.sp,
+                modifier = Modifier.clickable(onClick = onFavoriteClick).padding(start = 11.dp)
             )
         }
     }
@@ -426,6 +534,59 @@ private fun FeatureCard(
                 Text(title, color = CypherText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(detail, color = CypherMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeMarketOverview(
+    snapshot: MarketSnapshot?,
+    onViewMarkets: () -> Unit
+) {
+    val focusAssets = listOf("BTC", "ETH", "SOL").mapNotNull { symbol ->
+        snapshot?.assets?.firstOrNull { it.symbol == symbol }
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = CypherSurface),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onViewMarkets)
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("LIVE MARKET PULSE", color = CypherGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("Your market at a glance", color = CypherText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("VIEW ALL  →", color = CypherGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (focusAssets.isEmpty()) {
+                Text("Connecting to live market data…", color = CypherMuted, fontSize = 11.sp)
+            } else {
+                focusAssets.forEach { asset ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(asset.symbol, color = CypherText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("USDT · Spot", color = CypherMuted, fontSize = 9.sp)
+                        }
+                        Text(asset.priceLabel(), color = CypherText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            String.format(Locale.US, "%+.2f%%", asset.changePercent),
+                            color = if (asset.changePercent >= 0) CypherGreen else CypherRed,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+            Text("Exchange prices · informational only", color = CypherMuted, fontSize = 9.sp)
         }
     }
 }

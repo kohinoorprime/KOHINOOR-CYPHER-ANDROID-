@@ -4,9 +4,17 @@ import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class CandlePoint(
+    val open: Double,
+    val high: Double,
+    val low: Double,
+    val close: Double
+)
+
 data class TradingSnapshot(
     val symbol: String,
     val interval: String,
+    val candles: List<CandlePoint>,
     val close: Double,
     val ema9: Double,
     val ema21: Double,
@@ -21,6 +29,7 @@ data class TradingSnapshot(
 /** Read-only public candle feed. No exchange credentials and no order placement. */
 object NativeTradingRepository {
     private data class Candle(
+        val open: Double,
         val high: Double,
         val low: Double,
         val close: Double,
@@ -52,6 +61,7 @@ object NativeTradingRepository {
                 return TradingSnapshot(
                     symbol = symbol.uppercase(),
                     interval = interval,
+                    candles = candles.takeLast(60).map { CandlePoint(it.open, it.high, it.low, it.close) },
                     close = last.close,
                     ema9 = ema9,
                     ema21 = ema21,
@@ -92,12 +102,13 @@ object NativeTradingRepository {
         return buildList {
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONArray(index) ?: continue
+                val open = row.optString(1).toDoubleOrNull() ?: continue
                 val high = row.optString(2).toDoubleOrNull() ?: continue
                 val low = row.optString(3).toDoubleOrNull() ?: continue
                 val close = row.optString(4).toDoubleOrNull() ?: continue
                 val volume = row.optString(5).toDoubleOrNull() ?: continue
                 if (high <= 0.0 || low <= 0.0 || close <= 0.0 || volume < 0.0) continue
-                add(Candle(high, low, close, volume))
+                add(Candle(open, high, low, close, volume))
             }
         }
     }
