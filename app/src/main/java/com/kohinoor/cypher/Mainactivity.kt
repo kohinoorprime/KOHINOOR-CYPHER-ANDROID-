@@ -319,7 +319,8 @@ class MainActivity : ComponentActivity() {
         when (section) {
             "Home", "Markets" -> showNativeDashboard()
             "Trade" -> showNativeDashboard()
-            "Community", "Profile" -> openNativeWebSection(section)
+            "Community" -> openNativeWebSection(section)
+            "Account" -> openNativeWebSection("Account")
             "K-MIND" -> openNativeWebPage("k-mind.html")
         }
     }
@@ -341,7 +342,7 @@ class MainActivity : ComponentActivity() {
                 pendingNativeSection = "Community"
                 webView.loadUrl(HOME_URL)
             }
-            "Trade", "Profile" -> {
+            "Trade", "Profile", "Account" -> {
                 val path = Uri.parse(webView.url ?: HOME_URL).path.orEmpty()
                 val onHomePage = path == "/K-CYPHER-/" ||
                     path.equals("/K-CYPHER-/index.html", ignoreCase = true)
@@ -359,7 +360,7 @@ class MainActivity : ComponentActivity() {
         if (!isTrustedAppPage() || isFinishing || isDestroyed) return
         val selector = when (section) {
             "Trade" -> "[data-kc=\"studio\"]"
-            "Profile" -> "[data-kc=\"acc\"]"
+            "Profile", "Account" -> "[data-kc=\"acc\"]"
             "Community" -> "#kc-community-open"
             else -> return
         }
