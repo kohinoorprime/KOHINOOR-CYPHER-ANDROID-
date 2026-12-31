@@ -1,6 +1,7 @@
 package com.kohinoor.cypher.nativeui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +86,7 @@ fun NativeHomeScreen(
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = {
-                                selectedTab = index
+                                selectedTab = if (index >= 2) 0 else index
                                 onSectionSelected(title)
                             },
                             icon = {
@@ -101,7 +102,7 @@ fun NativeHomeScreen(
             }
         ) { innerPadding ->
             when (selectedTab) {
-                0 -> HomeContent(Modifier.padding(innerPadding))
+                0 -> HomeContent(Modifier.padding(innerPadding), onSectionSelected)
                 1 -> MarketContent(Modifier.padding(innerPadding))
                 2 -> SectionContent(
                     modifier = Modifier.padding(innerPadding),
@@ -133,7 +134,10 @@ fun NativeHomeScreen(
 }
 
 @Composable
-private fun HomeContent(modifier: Modifier = Modifier) {
+private fun HomeContent(
+    modifier: Modifier = Modifier,
+    onSectionSelected: (String) -> Unit
+) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -186,16 +190,24 @@ private fun HomeContent(modifier: Modifier = Modifier) {
         }
         item { SectionLabel("EXPLORE K-CYPHER") }
         item {
-            FeatureCard("◈", "Market Intelligence", "Live prices, market movers and Top 100 assets")
+            FeatureCard("◈", "Market Intelligence", "Live prices, market movers and Top 100 assets") {
+                onSectionSelected("Markets")
+            }
         }
         item {
-            FeatureCard("⌁", "Trading Studio", "EMA 9/21, RSI, MACD and VWAP")
+            FeatureCard("⌁", "Trading Studio", "EMA 9/21, RSI, MACD and VWAP") {
+                onSectionSelected("Trade")
+            }
         }
         item {
-            FeatureCard("◎", "Community", "One connected space for crypto discussions")
+            FeatureCard("◎", "Community", "One connected space for crypto discussions") {
+                onSectionSelected("Community")
+            }
         }
         item {
-            FeatureCard("✦", "K-MIND", "Research and intelligent market insights")
+            FeatureCard("✦", "K-MIND", "Research and intelligent market insights") {
+                onSectionSelected("K-MIND")
+            }
         }
     }
 }
@@ -386,11 +398,18 @@ private fun BrandHeader() {
 }
 
 @Composable
-private fun FeatureCard(symbol: String, title: String, detail: String) {
+private fun FeatureCard(
+    symbol: String,
+    title: String,
+    detail: String,
+    onClick: () -> Unit = {}
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = CypherSurface),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
