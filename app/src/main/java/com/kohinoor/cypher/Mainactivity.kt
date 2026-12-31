@@ -312,7 +312,8 @@ class MainActivity : ComponentActivity() {
     private fun onNativeSectionSelected(section: String) {
         when (section) {
             "Home", "Markets" -> showNativeDashboard()
-            "Trade", "Community", "Profile" -> openNativeWebSection(section)
+            "Trade" -> showNativeDashboard()
+            "Community", "Profile" -> openNativeWebSection(section)
             "K-MIND" -> openNativeWebPage("k-mind.html")
         }
     }
