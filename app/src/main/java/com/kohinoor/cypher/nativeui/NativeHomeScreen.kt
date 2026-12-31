@@ -87,7 +87,7 @@ fun NativeHomeScreen(
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = {
-                                selectedTab = if (index == 1 || index == 2) index else 0
+                                selectedTab = if (index == 1 || index == 2 || index == 4) index else 0
                                 onSectionSelected(title)
                             },
                             icon = {
@@ -117,13 +117,9 @@ fun NativeHomeScreen(
                     items = listOf("Community feed", "Messages and replies", "Image sharing", "Member profiles"),
                     footnote = "Native community sign-in and realtime sync will use the existing shared account."
                 )
-                else -> SectionContent(
+                else -> NativeProfileScreen(
                     modifier = Modifier.padding(innerPadding),
-                    eyebrow = "YOUR ACCOUNT",
-                    title = "Profile & settings",
-                    detail = "Your K-CYPHER account, preferences and saved data stay connected across platforms.",
-                    items = listOf("Account and sign-in", "Watchlist sync", "Alerts and preferences", "Privacy options"),
-                    footnote = "Native account integration is not enabled yet; existing secure sign-in remains unchanged."
+                    onManageAccount = { onSectionSelected("Account") }
                 )
             }
         }
