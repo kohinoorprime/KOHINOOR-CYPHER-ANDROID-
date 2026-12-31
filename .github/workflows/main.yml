@@ -42,6 +42,8 @@ jobs:
           test -s app/src/main/res/drawable-nodpi/kohinoor_launcher.webp
           file app/src/main/res/drawable-nodpi/kohinoor_launcher.webp
           python3 -c "from pathlib import Path; p=Path('app/src/main/res/drawable-nodpi/kohinoor_launcher.webp').read_bytes(); assert p[:4] == b'RIFF' and p[8:12] == b'WEBP', 'Launcher logo is not a valid WebP image'; print('Verified KOHINOOR CYPHER logo:', len(p), 'bytes')"
+      - name: Run indicator parity unit tests
+        run: gradle --no-daemon --stacktrace testDebugUnitTest
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace assembleDebug
       - name: Upload APK artifact
