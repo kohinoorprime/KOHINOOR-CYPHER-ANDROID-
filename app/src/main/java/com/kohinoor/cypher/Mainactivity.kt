@@ -365,9 +365,18 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun showNativeHome() {
             runOnUiThread {
-                if (isTrustedAppPage() && !isFinishing && !isDestroyed) {
-                    showNativeDashboard()
-                }
+                if (!isTrustedAppPage() || isFinishing || isDestroyed) return@runOnUiThread
+                // Never replace the logo intro before its animation has finished.
+                webView.evaluateJavascript(
+                    "(!document.getElementById('kc-launch-splash'))",
+                    ValueCallback { result ->
+                        if (result == "true" && isTrustedAppPage() &&
+                            !isFinishing && !isDestroyed
+                        ) {
+                            showNativeDashboard()
+                        }
+                    }
+                )
             }
         }
 
