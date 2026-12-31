@@ -131,13 +131,19 @@ class MainActivity : ComponentActivity() {
                     if (url.startsWith(HOME_URL)) {
                         deliverFcmTokenToWebView()
                         val path = Uri.parse(url).path.orEmpty()
-                        if (returnToNativeAfterWeb && (path == "/K-CYPHER-/" || path.equals("/K-CYPHER-/index.html", ignoreCase = true))) {
+                        val isHomeDocument = path == "/K-CYPHER-/" ||
+                            path.equals("/K-CYPHER-/index.html", ignoreCase = true)
+                        if (isHomeDocument && pendingNativeSection != null) {
+                            val section = pendingNativeSection
+                            pendingNativeSection = null
+                            // Community and Profile are authenticated dashboard modules.
+                            // Keep the WebView visible so the existing Supabase session,
+                            // realtime feeds and RLS-protected operations remain in control.
+                            showWebDashboard()
+                            if (section != null) dispatchNativeWebSection(section)
+                        } else if (returnToNativeAfterWeb && isHomeDocument) {
                             returnToNativeAfterWeb = false
                             showNativeDashboard()
-                        }
-                        pendingNativeSection?.let { section ->
-                            pendingNativeSection = null
-                            dispatchNativeWebSection(section)
                         }
                     }
                 }
@@ -332,8 +338,8 @@ class MainActivity : ComponentActivity() {
         returnToNativeAfterWeb = true
         when (section) {
             "Community" -> {
-                pendingNativeSection = null
-                webView.loadUrl(HOME_URL + "community.html")
+                pendingNativeSection = "Community"
+                webView.loadUrl(HOME_URL)
             }
             "Trade", "Profile" -> {
                 val path = Uri.parse(webView.url ?: HOME_URL).path.orEmpty()
