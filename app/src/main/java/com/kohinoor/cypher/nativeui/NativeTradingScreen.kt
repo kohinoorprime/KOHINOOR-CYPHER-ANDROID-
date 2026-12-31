@@ -177,17 +177,17 @@ fun NativeTradingScreen(modifier: Modifier = Modifier) {
             }
             MetricCard(
                 "VWAP",
-                current?.let { String.format(Locale.US, "$%,.4f", it.vwap) } ?: "—",
-                current?.let { if (it.close >= it.vwap) "Price above VWAP" else "Price below VWAP" }
-                    ?: "Volume-weighted price",
+                current?.vwap?.let { String.format(Locale.US, "$%,.4f", it) } ?: "—",
+                current?.vwap?.let { if (current.close >= it) "Price above VWAP" else "Price below VWAP" }
+                    ?: "Volume-weighted price unavailable",
                 Modifier.fillMaxWidth()
             )
         }
         item {
             if (current != null) {
                 val trend = when {
-                    current.ema9 > current.ema21 && current.close > current.vwap -> "Bullish alignment"
-                    current.ema9 < current.ema21 && current.close < current.vwap -> "Bearish alignment"
+                    current.vwap != null && current.ema9 > current.ema21 && current.close > current.vwap -> "Bullish alignment"
+                    current.vwap != null && current.ema9 < current.ema21 && current.close < current.vwap -> "Bearish alignment"
                     else -> "Mixed signals"
                 }
                 MetricCard("SIGNAL SUMMARY", trend, "Rule-based indicator alignment, not a prediction.", Modifier.fillMaxWidth())
