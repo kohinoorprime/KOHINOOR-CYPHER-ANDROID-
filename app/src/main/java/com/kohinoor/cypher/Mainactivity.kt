@@ -313,7 +313,16 @@ class MainActivity : ComponentActivity() {
         when (section) {
             "Home", "Markets" -> showNativeDashboard()
             "Trade", "Community", "Profile" -> openNativeWebSection(section)
+            "K-MIND" -> openNativeWebPage("k-mind.html")
         }
+    }
+
+    private fun openNativeWebPage(page: String) {
+        if (!isTrustedAppPage() || isFinishing || isDestroyed) return
+        showWebDashboard()
+        returnToNativeAfterWeb = true
+        pendingNativeSection = null
+        webView.loadUrl(HOME_URL + page)
     }
 
     private fun openNativeWebSection(section: String) {
