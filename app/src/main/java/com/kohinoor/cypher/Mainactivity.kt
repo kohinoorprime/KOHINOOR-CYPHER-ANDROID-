@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.webkit.SslErrorHandler
@@ -26,6 +27,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.ComposeView
+import com.kohinoor.cypher.nativeui.NativeHomeScreen
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
@@ -37,6 +40,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var rewardedAdManager: KCypherRewardedAdManager
     private lateinit var displayAdManager: KCypherDisplayAdManager
     private lateinit var bannerContainer: FrameLayout
+    private lateinit var nativeHomeView: ComposeView
+    private var isNativeHomeVisible = false
+    private var returnToNativeAfterWeb = false
+    private var pendingNativeSection: String? = null
     private var bannerHeightPx = 0
     private var isActivityResumed = false
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
@@ -121,7 +128,18 @@ class MainActivity : ComponentActivity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    if (url.startsWith(HOME_URL)) deliverFcmTokenToWebView()
+                    if (url.startsWith(HOME_URL)) {
+                        deliverFcmTokenToWebView()
+                        val path = Uri.parse(url).path.orEmpty()
+                        if (returnToNativeAfterWeb && (path == "/K-CYPHER-/" || path.equals("/K-CYPHER-/index.html", ignoreCase = true))) {
+                            returnToNativeAfterWeb = false
+                            showNativeDashboard()
+                        }
+                        pendingNativeSection?.let { section ->
+                            pendingNativeSection = null
+                            dispatchNativeWebSection(section)
+                        }
+                    }
                 }
 
                 override fun shouldOverrideUrlLoading(
@@ -172,12 +190,26 @@ class MainActivity : ComponentActivity() {
         // Expose only the narrowly scoped UMP privacy-options action to the trusted dashboard.
         webView.addJavascriptInterface(AndroidPrivacyBridge(), "KCypherPrivacyBridge")
         webView.addJavascriptInterface(AndroidRewardBridge(), "KCypherRewardBridge")
+        webView.addJavascriptInterface(AndroidNavigationBridge(), "KCypherNavigationBridge")
 
         // The WebView homepage owns the shared animated logo + sign-in intro.
         // Keeping one splash implementation prevents the native and web intros overlapping.
         val root = FrameLayout(this)
         root.addView(
             webView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        nativeHomeView = ComposeView(this).apply {
+            visibility = View.GONE
+            setContent {
+                NativeHomeScreen(onSectionSelected = ::onNativeSectionSelected)
+            }
+        }
+        root.addView(
+            nativeHomeView,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -234,13 +266,116 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::webView.isInitialized && webView.canGoBack()) {
+                if (::nativeHomeView.isInitialized && isNativeHomeVisible) {
+                    nativeHomeView.visibility = View.GONE
+                    webView.visibility = View.VISIBLE
+                    isNativeHomeVisible = false
+                } else if (returnToNativeAfterWeb && isTrustedAppPage()) {
+                    showNativeDashboard()
+                } else if (::webView.isInitialized && webView.canGoBack()) {
                     webView.goBack()
                 } else {
                     finish()
                 }
             }
         })
+    }
+
+
+    private fun isTrustedAppPage(): Boolean {
+        if (!::webView.isInitialized) return false
+        val currentUrl = webView.url ?: return false
+        val uri = Uri.parse(currentUrl)
+        return uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host.equals(HOME_HOST, ignoreCase = true) &&
+            (uri.path ?: "").startsWith("/K-CYPHER-/")
+    }
+
+    private fun showNativeDashboard() {
+        if (!isTrustedAppPage() || isFinishing || isDestroyed ||
+            !::nativeHomeView.isInitialized
+        ) return
+        webView.visibility = View.GONE
+        nativeHomeView.visibility = View.VISIBLE
+        isNativeHomeVisible = true
+    }
+
+    private fun showWebDashboard() {
+        if (!isTrustedAppPage() || isFinishing || isDestroyed ||
+            !::nativeHomeView.isInitialized
+        ) return
+        nativeHomeView.visibility = View.GONE
+        webView.visibility = View.VISIBLE
+        isNativeHomeVisible = false
+    }
+
+    private fun onNativeSectionSelected(section: String) {
+        when (section) {
+            "Home", "Markets" -> showNativeDashboard()
+            "Trade", "Community", "Profile" -> openNativeWebSection(section)
+        }
+    }
+
+    private fun openNativeWebSection(section: String) {
+        if (!isTrustedAppPage() || isFinishing || isDestroyed) return
+        showWebDashboard()
+        returnToNativeAfterWeb = true
+        when (section) {
+            "Community" -> {
+                pendingNativeSection = null
+                webView.loadUrl(HOME_URL + "community.html")
+            }
+            "Trade", "Profile" -> {
+                val path = Uri.parse(webView.url ?: HOME_URL).path.orEmpty()
+                val onHomePage = path == "/K-CYPHER-/" ||
+                    path.equals("/K-CYPHER-/index.html", ignoreCase = true)
+                if (onHomePage) {
+                    dispatchNativeWebSection(section)
+                } else {
+                    pendingNativeSection = section
+                    webView.loadUrl(HOME_URL)
+                }
+            }
+        }
+    }
+
+    private fun dispatchNativeWebSection(section: String) {
+        if (!isTrustedAppPage() || isFinishing || isDestroyed) return
+        val selector = when (section) {
+            "Trade" -> "[data-kc=\"studio\"]"
+            "Profile" -> "[data-kc=\"acc\"]"
+            else -> return
+        }
+        val script = "(function(){var b=document.querySelector(" +
+            JSONObject.quote(selector) +
+            ");if(b)b.click();})();"
+        webView.evaluateJavascript(script, null)
+    }
+
+    private inner class AndroidNavigationBridge {
+        @JavascriptInterface
+        fun showNativeHome() {
+            runOnUiThread {
+                if (isTrustedAppPage() && !isFinishing && !isDestroyed) {
+                    showNativeDashboard()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun showSignIn() {
+            runOnUiThread {
+                if (!isTrustedAppPage() || isFinishing || isDestroyed ||
+                    !::nativeHomeView.isInitialized
+                ) return@runOnUiThread
+                returnToNativeAfterWeb = false
+                showWebDashboard()
+                webView.evaluateJavascript(
+                    "(function(){var b=document.querySelector('[data-kc=\"acc\"]');if(b)b.click();})();",
+                    null
+                )
+            }
+        }
     }
 
     private inner class AndroidPrivacyBridge {
