@@ -29,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,11 +54,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val CypherBackground = Color(0xFF090B0F)
-private val CypherSurface = Color(0xFF141820)
-private val CypherGold = Color(0xFFD6AE55)
-private val CypherMuted = Color(0xFF9299A6)
-private val CypherText = Color(0xFFF4F1E8)
+private val CypherBackground get() = KCypherAppearance.background
+private val CypherSurface get() = KCypherAppearance.surface
+private val CypherGold get() = KCypherAppearance.gold
+private val CypherMuted get() = KCypherAppearance.muted
+private val CypherText get() = KCypherAppearance.text
 private val CypherGreen = Color(0xFF35C78A)
 private val CypherRed = Color(0xFFFF6B76)
 
@@ -69,19 +70,27 @@ private val CypherRed = Color(0xFFFF6B76)
 @Composable
 fun NativeHomeScreen(
     modifier: Modifier = Modifier,
-    onSectionSelected: (String) -> Unit = {}
+    onSectionSelected: (String) -> Unit = {},
+    onThemeChanged: (Boolean) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val appearancePreferences = remember {
+        context.getSharedPreferences("kcypher_appearance", android.content.Context.MODE_PRIVATE)
+    }
+    var isLightTheme by remember {
+        mutableStateOf(appearancePreferences.getBoolean("light_mode", false))
+    }
+    KCypherAppearance.isLight = isLightTheme
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Home", "Markets", "Trade", "Community", "Profile")
 
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = CypherGold,
-            onPrimary = CypherBackground,
-            secondary = CypherGold,
-            background = CypherBackground,
-            surface = CypherSurface,
-            onSurface = CypherText
+        colorScheme = if (isLightTheme) lightColorScheme(
+            primary = CypherGold, onPrimary = Color.White, secondary = CypherGold,
+            background = CypherBackground, surface = CypherSurface, onSurface = CypherText
+        ) else darkColorScheme(
+            primary = CypherGold, onPrimary = CypherBackground, secondary = CypherGold,
+            background = CypherBackground, surface = CypherSurface, onSurface = CypherText
         )
     ) {
         Scaffold(
@@ -125,7 +134,13 @@ fun NativeHomeScreen(
                 )
                 else -> NativeProfileScreen(
                     modifier = Modifier.padding(innerPadding),
-                    onManageAccount = { onSectionSelected("Account") }
+                    onManageAccount = { onSectionSelected("Account") },
+                    isLightTheme = isLightTheme,
+                    onThemeChanged = { enabled ->
+                        isLightTheme = enabled
+                        appearancePreferences.edit().putBoolean("light_mode", enabled).apply()
+                        onThemeChanged(enabled)
+                    }
                 )
             }
         }

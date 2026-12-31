@@ -130,6 +130,9 @@ class MainActivity : ComponentActivity() {
                     super.onPageFinished(view, url)
                     if (url.startsWith(HOME_URL)) {
                         deliverFcmTokenToWebView()
+                        val savedLightMode = getSharedPreferences("kcypher_appearance", MODE_PRIVATE)
+                            .getBoolean("light_mode", false)
+                        syncWebAppearance(savedLightMode)
                         val path = Uri.parse(url).path.orEmpty()
                         val isHomeDocument = path == "/K-CYPHER-/" ||
                             path.equals("/K-CYPHER-/index.html", ignoreCase = true)
@@ -211,7 +214,7 @@ class MainActivity : ComponentActivity() {
         nativeHomeView = ComposeView(this).apply {
             visibility = View.GONE
             setContent {
-                NativeHomeScreen(onSectionSelected = ::onNativeSectionSelected)
+                NativeHomeScreen(onSectionSelected = ::onNativeSectionSelected, onThemeChanged = ::onNativeThemeChanged)
             }
         }
         root.addView(
@@ -313,6 +316,32 @@ class MainActivity : ComponentActivity() {
         nativeHomeView.visibility = View.GONE
         webView.visibility = View.VISIBLE
         isNativeHomeVisible = false
+    }
+
+    private fun onNativeThemeChanged(isLight: Boolean) {
+        getSharedPreferences("kcypher_appearance", MODE_PRIVATE)
+            .edit().putBoolean("light_mode", isLight).apply()
+        syncWebAppearance(isLight)
+    }
+
+    private fun syncWebAppearance(isLight: Boolean) {
+        if (!::webView.isInitialized || !isTrustedAppPage() || isFinishing || isDestroyed) return
+        val theme = if (isLight) "light" else "dark"
+        val script = """
+            (function () {
+              try { localStorage.setItem('kc_web_theme', '$theme'); } catch (_) {}
+              var root = document.documentElement;
+              var isLight = root.getAttribute('data-kc-theme') === 'light';
+              var wantLight = '$theme' === 'light';
+              if (isLight !== wantLight) {
+                var toggle = document.getElementById('kc-theme-toggle');
+                if (toggle) toggle.click();
+                else if (wantLight) root.setAttribute('data-kc-theme', 'light');
+                else root.removeAttribute('data-kc-theme');
+              }
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
     }
 
     private fun onNativeSectionSelected(section: String) {

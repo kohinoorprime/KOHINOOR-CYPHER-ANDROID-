@@ -46,11 +46,11 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-private val TradingBg = Color(0xFF090B0F)
-private val TradingSurface = Color(0xFF141820)
-private val TradingGold = Color(0xFFD6AE55)
-private val TradingMuted = Color(0xFF9299A6)
-private val TradingText = Color(0xFFF4F1E8)
+private val TradingBg get() = KCypherAppearance.background
+private val TradingSurface get() = KCypherAppearance.surface
+private val TradingGold get() = KCypherAppearance.gold
+private val TradingMuted get() = KCypherAppearance.muted
+private val TradingText get() = KCypherAppearance.text
 private val TradingRed = Color(0xFFFF6B76)
 private val TradingGreen = Color(0xFF35C78A)
 
@@ -234,7 +234,7 @@ private fun SectionHeading(text: String) {
 private fun CandleChart(candles: List<CandlePoint>) {
     if (candles.isEmpty()) {
         Box(
-            Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF0D1118)),
+            Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)).background(KCypherAppearance.chartBackground),
             contentAlignment = Alignment.Center
         ) {
             Text("Candles will appear when live data arrives", color = TradingMuted, fontSize = 11.sp)
@@ -256,7 +256,7 @@ private fun CandleChart(candles: List<CandlePoint>) {
         Canvas(
             modifier = Modifier.fillMaxWidth().height(190.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0D1118))
+                .background(KCypherAppearance.chartBackground)
         ) {
             val highest = data.maxOf { maxOf(it.high, it.ema9.takeIf { v -> v.isFinite() } ?: it.high, it.ema21.takeIf { v -> v.isFinite() } ?: it.high) }
             val lowest = data.minOf { minOf(it.low, it.ema9.takeIf { v -> v.isFinite() } ?: it.low, it.ema21.takeIf { v -> v.isFinite() } ?: it.low) }
@@ -268,7 +268,7 @@ private fun CandleChart(candles: List<CandlePoint>) {
 
             for (line in 0..4) {
                 val lineY = padTop + plotHeight * line / 4f
-                drawLine(Color(0xFF29313D), Offset(0f, lineY), Offset(size.width, lineY), 1f)
+                drawLine(KCypherAppearance.chartGrid, Offset(0f, lineY), Offset(size.width, lineY), 1f)
             }
 
             val step = size.width / data.size
@@ -305,7 +305,7 @@ private fun CandleChart(candles: List<CandlePoint>) {
         Canvas(
             modifier = Modifier.fillMaxWidth().height(48.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF0D1118))
+                .background(KCypherAppearance.chartBackground)
         ) {
             val maxVolume = data.maxOf { it.volume }.coerceAtLeast(0.00000001)
             val step = size.width / data.size

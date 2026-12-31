@@ -21,6 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,18 +31,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ProfileBackground = Color(0xFF090B0F)
-private val ProfileGold = Color(0xFFD6AE55)
-private val ProfileSurface = Color(0xFF141820)
-private val ProfileText = Color(0xFFF4F1E8)
-private val ProfileMuted = Color(0xFF9299A6)
+private val ProfileBackground get() = KCypherAppearance.background
+private val ProfileGold get() = KCypherAppearance.gold
+private val ProfileSurface get() = KCypherAppearance.surface
+private val ProfileText get() = KCypherAppearance.text
+private val ProfileMuted get() = KCypherAppearance.muted
 
 @Composable
 fun NativeProfileScreen(
     modifier: Modifier = Modifier,
-    onManageAccount: () -> Unit
+    onManageAccount: () -> Unit,
+    isLightTheme: Boolean,
+    onThemeChanged: (Boolean) -> Unit
 ) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = ProfileGold, surface = ProfileSurface)) {
+    MaterialTheme(
+        colorScheme = if (isLightTheme) lightColorScheme(
+            primary = ProfileGold, background = ProfileBackground, surface = ProfileSurface, onSurface = ProfileText
+        ) else darkColorScheme(
+            primary = ProfileGold, background = ProfileBackground, surface = ProfileSurface, onSurface = ProfileText
+        )
+    ) {
         LazyColumn(
             modifier = modifier.fillMaxSize().background(ProfileBackground),
             contentPadding = PaddingValues(18.dp),
@@ -90,6 +100,25 @@ fun NativeProfileScreen(
                         ) {
                             Text("Open account & sign-in", fontWeight = FontWeight.Bold)
                         }
+                    }
+                }
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = ProfileSurface),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("APP APPEARANCE", color = ProfileGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Text(if (isLightTheme) "Light Mode" else "Dark Mode", color = ProfileText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Choose the appearance for native Android and the in-app web dashboard.", color = ProfileMuted, fontSize = 11.sp)
+                        }
+                        Switch(checked = isLightTheme, onCheckedChange = onThemeChanged)
                     }
                 }
             }
