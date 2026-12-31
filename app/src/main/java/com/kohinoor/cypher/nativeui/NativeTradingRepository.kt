@@ -3,7 +3,6 @@ package com.kohinoor.cypher.nativeui
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.math.abs
 
 data class TradingSnapshot(
     val symbol: String,
