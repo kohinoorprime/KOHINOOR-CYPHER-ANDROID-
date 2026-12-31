@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -217,8 +218,9 @@ private fun MarketContent(modifier: Modifier = Modifier) {
     var snapshot by remember { mutableStateOf<MarketSnapshot?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var refreshKey by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refreshKey) {
         while (true) {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -272,7 +274,13 @@ private fun MarketContent(modifier: Modifier = Modifier) {
             loading -> StatusPanel("Connecting to public exchange feeds…")
             else -> StatusPanel(
                 errorMessage ?: "Live market data is unavailable.",
-                "No sample prices are shown. Pull down or reopen Markets to retry."
+                "No sample prices are shown. Check your connection and retry.",
+                actionLabel = "Retry market feed",
+                onAction = {
+                    loading = true
+                    errorMessage = null
+                    refreshKey += 1
+                }
             )
         }
     }
@@ -436,7 +444,12 @@ private fun SectionLabel(value: String) {
 }
 
 @Composable
-private fun StatusPanel(title: String, detail: String = "") {
+private fun StatusPanel(
+    title: String,
+    detail: String = "",
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -446,6 +459,14 @@ private fun StatusPanel(title: String, detail: String = "") {
         Text(title, color = CypherText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if (detail.isNotBlank()) {
             Text(detail, color = CypherMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+        if (actionLabel != null && onAction != null) {
+            Button(
+                onClick = onAction,
+                modifier = Modifier.padding(top = 16.dp)
+            ) {
+                Text(actionLabel, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
