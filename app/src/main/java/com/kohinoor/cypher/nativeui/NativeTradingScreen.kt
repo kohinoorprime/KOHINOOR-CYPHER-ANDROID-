@@ -241,50 +241,83 @@ private fun CandleChart(candles: List<CandlePoint>) {
         return
     }
 
-    Canvas(
-        modifier = Modifier.fillMaxWidth().height(220.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF0D1118))
-    ) {
-        val data = candles.takeLast(52)
-        val highest = data.maxOf { it.high }
-        val lowest = data.minOf { it.low }
-        val range = (highest - lowest).takeIf { it > 0.0 } ?: (highest * 0.001).coerceAtLeast(0.00000001)
-        val padTop = size.height * 0.07f
-        val padBottom = size.height * 0.07f
-        val plotHeight = size.height - padTop - padBottom
+    val data = candles.takeLast(52)
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("● Price", color = TradingMuted, fontSize = 9.sp)
+            Text("━ EMA 9", color = TradingGold, fontSize = 9.sp)
+            Text("━ EMA 21", color = Color(0xFF7EA6E8), fontSize = 9.sp)
+        }
+        Canvas(
+            modifier = Modifier.fillMaxWidth().height(190.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0D1118))
+        ) {
+            val highest = data.maxOf { maxOf(it.high, it.ema9.takeIf { v -> v.isFinite() } ?: it.high, it.ema21.takeIf { v -> v.isFinite() } ?: it.high) }
+            val lowest = data.minOf { minOf(it.low, it.ema9.takeIf { v -> v.isFinite() } ?: it.low, it.ema21.takeIf { v -> v.isFinite() } ?: it.low) }
+            val range = (highest - lowest).takeIf { it > 0.0 } ?: (highest * 0.001).coerceAtLeast(0.00000001)
+            val padTop = size.height * 0.06f
+            val padBottom = size.height * 0.06f
+            val plotHeight = size.height - padTop - padBottom
+            fun y(value: Double) = padTop + ((highest - value) / range).toFloat() * plotHeight
 
-        for (line in 0..4) {
-            val y = padTop + plotHeight * line / 4f
-            drawLine(
-                color = Color(0xFF29313D),
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = 1f
-            )
+            for (line in 0..4) {
+                val lineY = padTop + plotHeight * line / 4f
+                drawLine(Color(0xFF29313D), Offset(0f, lineY), Offset(size.width, lineY), 1f)
+            }
+
+            val step = size.width / data.size
+            val bodyWidth = (step * 0.58f).coerceAtLeast(2f)
+            data.forEachIndexed { index, candle ->
+                val x = step * index + step / 2f
+                val candleColor = if (candle.close >= candle.open) TradingGreen else TradingRed
+                drawLine(candleColor, Offset(x, y(candle.high)), Offset(x, y(candle.low)), 1.4f, cap = StrokeCap.Round)
+                drawRect(
+                    color = candleColor,
+                    topLeft = Offset(x - bodyWidth / 2f, minOf(y(candle.open), y(candle.close))),
+                    size = Size(bodyWidth, maxOf(abs(y(candle.open) - y(candle.close)), 2f))
+                )
+            }
+
+            fun drawAverage(selector: (CandlePoint) -> Double, color: Color) {
+                var previous: Offset? = null
+                data.forEachIndexed { index, candle ->
+                    val value = selector(candle)
+                    if (value.isFinite()) {
+                        val point = Offset(step * index + step / 2f, y(value))
+                        previous?.let { drawLine(color, it, point, 2.1f, cap = StrokeCap.Round) }
+                        previous = point
+                    } else {
+                        previous = null
+                    }
+                }
+            }
+            drawAverage({ it.ema9 }, TradingGold)
+            drawAverage({ it.ema21 }, Color(0xFF7EA6E8))
         }
 
-        val step = size.width / data.size
-        val bodyWidth = (step * 0.58f).coerceAtLeast(2f)
-        data.forEachIndexed { index, candle ->
-            val x = step * index + step / 2f
-            val color = if (candle.close >= candle.open) TradingGreen else TradingRed
-            val highY = padTop + ((highest - candle.high) / range).toFloat() * plotHeight
-            val lowY = padTop + ((highest - candle.low) / range).toFloat() * plotHeight
-            val openY = padTop + ((highest - candle.open) / range).toFloat() * plotHeight
-            val closeY = padTop + ((highest - candle.close) / range).toFloat() * plotHeight
-            drawLine(
-                color = color,
-                start = Offset(x, highY),
-                end = Offset(x, lowY),
-                strokeWidth = 1.4f,
-                cap = StrokeCap.Round
-            )
-            drawRect(
-                color = color,
-                topLeft = Offset(x - bodyWidth / 2f, minOf(openY, closeY)),
-                size = Size(bodyWidth, maxOf(abs(openY - closeY), 2f))
-            )
+        Text("VOLUME", color = TradingMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Canvas(
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF0D1118))
+        ) {
+            val maxVolume = data.maxOf { it.volume }.coerceAtLeast(0.00000001)
+            val step = size.width / data.size
+            val barWidth = (step * 0.58f).coerceAtLeast(2f)
+            data.forEachIndexed { index, candle ->
+                val barHeight = (candle.volume / maxVolume).toFloat() * size.height * 0.88f
+                val color = if (candle.close >= candle.open) TradingGreen.copy(alpha = 0.75f) else TradingRed.copy(alpha = 0.75f)
+                drawRect(
+                    color = color,
+                    topLeft = Offset(step * index + (step - barWidth) / 2f, size.height - barHeight),
+                    size = Size(barWidth, barHeight)
+                )
+            }
         }
     }
 }
