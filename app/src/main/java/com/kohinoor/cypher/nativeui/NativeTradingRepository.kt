@@ -8,7 +8,10 @@ data class CandlePoint(
     val open: Double,
     val high: Double,
     val low: Double,
-    val close: Double
+    val close: Double,
+    val volume: Double,
+    val ema9: Double,
+    val ema21: Double
 )
 
 data class TradingSnapshot(
@@ -58,10 +61,23 @@ object NativeTradingRepository {
                 val vwap = if (totalVolume > 0.0) {
                     candles.sumOf { ((it.high + it.low + it.close) / 3.0) * it.volume } / totalVolume
                 } else last.close
+                val ema9Series = emaIndexed(closes, 9)
+                val ema21Series = emaIndexed(closes, 21)
                 return TradingSnapshot(
                     symbol = symbol.uppercase(),
                     interval = interval,
-                    candles = candles.takeLast(60).map { CandlePoint(it.open, it.high, it.low, it.close) },
+                    candles = candles.takeLast(60).mapIndexed { offset, candle ->
+                        val index = candles.size - minOf(60, candles.size) + offset
+                        CandlePoint(
+                            open = candle.open,
+                            high = candle.high,
+                            low = candle.low,
+                            close = candle.close,
+                            volume = candle.volume,
+                            ema9 = ema9Series[index],
+                            ema21 = ema21Series[index]
+                        )
+                    },
                     close = last.close,
                     ema9 = ema9,
                     ema21 = ema21,
